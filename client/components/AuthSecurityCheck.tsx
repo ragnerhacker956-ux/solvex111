@@ -484,7 +484,9 @@ export const AuthSecurityCheck = forwardRef<AuthSecurityCheckHandle, AuthSecurit
           <div className="sx-captcha-shield-body">
             <div className="sx-captcha-svg-row">
               {challengeCode ? (
-                <ShieldChallengeSvg code={challengeCode} nonceKey={challengeToken} />
+                <div key={challengeToken || challengeCode} className="sx-captcha-svg-enter">
+                  <ShieldChallengeSvg code={challengeCode} nonceKey={challengeToken} />
+                </div>
               ) : (
                 <div className="sx-captcha-placeholder" aria-busy="true">
                   {challengeLoading ? 'Gerando código...' : 'Código indisponível'}

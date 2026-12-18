@@ -439,16 +439,27 @@ export const LoginPage: React.FC<LoginPageProps> = ({ initialMode = 'login' }) =
 
   const isBusy = loading || googleLoading;
   const isLocked = cooldownSec > 0;
+  const activeViewKey = mfaRequired
+    ? 'mfa'
+    : isPasswordRecovery
+    ? 'recovery'
+    : mode === 'login'
+    ? 'login'
+    : `register-${registerStep}`;
 
   return (
     <section className="sx-auth-page">
-      <div className="container">
+      <div className="sx-auth-ambient" aria-hidden="true">
+        <span className="sx-auth-glow sx-auth-glow-a" />
+        <span className="sx-auth-glow sx-auth-glow-b" />
+      </div>
+      <div className="container position-relative sx-auth-container">
         <div className="row justify-content-center">
           <div className="col-xl-10 col-lg-11">
             <div className="sx-auth-frame">
               {/* Left Showcase Panel (Desktop) */}
               <aside className="sx-auth-visual" aria-label="Sobre a Solvex">
-                <div>
+                <div className="sx-auth-stagger sx-auth-stagger-1">
                   <img
                     src={SOLVEX_LOGO}
                     alt="Solvex Cybersecurity"
@@ -460,32 +471,37 @@ export const LoginPage: React.FC<LoginPageProps> = ({ initialMode = 'login' }) =
                 </div>
 
                 <div className="sx-auth-visual-body">
-                  <h1 className="sx-auth-visual-title">Ambiente Técnico de Segurança</h1>
-                  <p className="sx-auth-visual-sub">
+                  <h1 className="sx-auth-visual-title sx-auth-stagger sx-auth-stagger-2">
+                    Ambiente Técnico de Segurança
+                  </h1>
+                  <p className="sx-auth-visual-sub sx-auth-stagger sx-auth-stagger-3">
                     Plataforma colaborativa para pesquisadores, pentesters e desenvolvedores
                     compartilharem conhecimento, projetos e laboratórios práticos.
                   </p>
 
                   <ul className="sx-auth-features">
-                    <li className="sx-auth-feature">
-                      <i className="fa fa-shield-halved" aria-hidden="true" />
+                    <li className="sx-auth-feature sx-auth-stagger sx-auth-stagger-4">
+                      <span className="sx-auth-feature-icon" aria-hidden="true">
+                        <i className="fa fa-shield-halved" />
+                      </span>
                       <div>
                         <strong>Autenticação em 2 Fatores (2FA)</strong>
                         <span>Camada extra com código temporário TOTP no seu perfil.</span>
                       </div>
                     </li>
-                    <li className="sx-auth-feature">
-                      <i className="fa fa-user-shield" aria-hidden="true" />
+                    <li className="sx-auth-feature sx-auth-stagger sx-auth-stagger-5">
+                      <span className="sx-auth-feature-icon" aria-hidden="true">
+                        <i className="fa fa-user-shield" />
+                      </span>
                       <div>
                         <strong>Proteção Anti-Bot e Rate Limit</strong>
-                        <span>
-                          Verificação reCAPTCHA / Turnstile / Shield com bloqueio automático de
-                          abuso.
-                        </span>
+                        <span>Verificação anti-bot com bloqueio automático de abuso.</span>
                       </div>
                     </li>
-                    <li className="sx-auth-feature">
-                      <i className="fa fa-code" aria-hidden="true" />
+                    <li className="sx-auth-feature sx-auth-stagger sx-auth-stagger-6">
+                      <span className="sx-auth-feature-icon" aria-hidden="true">
+                        <i className="fa fa-code" />
+                      </span>
                       <div>
                         <strong>Studio IDE Multi-Linguagem</strong>
                         <span>Edite, teste e exporte projetos com sincronização segura.</span>
@@ -494,7 +510,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ initialMode = 'login' }) =
                   </ul>
                 </div>
 
-                <div className="sx-auth-visual-foot">
+                <div className="sx-auth-visual-foot sx-auth-stagger sx-auth-stagger-6">
                   <span>© {new Date().getFullYear()} Solvex</span>
                   <span aria-hidden="true">·</span>
                   <Link to="/site/about">Sobre</Link>
@@ -507,122 +523,166 @@ export const LoginPage: React.FC<LoginPageProps> = ({ initialMode = 'login' }) =
 
               {/* Right Authentication Panel */}
               <div className="sx-auth-panel">
-                <div className="sx-auth-mobile-brand">
+                <div className="sx-auth-mobile-hero">
                   <img
                     src={SOLVEX_LOGO}
                     alt="Solvex Cybersecurity"
+                    className="sx-auth-mobile-logo"
                     decoding="async"
                     fetchPriority="high"
                     referrerPolicy="no-referrer"
                   />
-                </div>
-
-                <div className="sx-auth-head">
-                  <h2 className="sx-auth-title">
-                    {mfaRequired
-                      ? 'Verificação em 2 Fatores'
-                      : isPasswordRecovery
-                      ? 'Definir Nova Senha'
-                      : mode === 'login'
-                      ? 'Entrar na Solvex'
-                      : 'Criar Nova Conta'}
-                  </h2>
-                  <p className="sx-auth-subtitle">
-                    {mfaRequired
-                      ? 'Confirme o código de 6 dígitos do seu aplicativo autenticador.'
-                      : isPasswordRecovery
-                      ? 'Escolha uma nova senha forte para recuperar seu acesso.'
-                      : mode === 'login'
-                      ? 'Acesse sua conta com segurança verificada.'
-                      : registerStep === 1
-                      ? 'Etapa 1 de 2 · Seus dados de acesso e usuário único.'
-                      : 'Etapa 2 de 2 · Perfil técnico opcional e verificação anti-bot.'}
+                  <p className="sx-auth-mobile-tagline">
+                    Comunidade técnica · Segurança &amp; Desenvolvimento
                   </p>
                 </div>
 
-                {!isPasswordRecovery && !mfaRequired && (
-                  <div className="sx-auth-tabs" role="tablist" aria-label="Modo de autenticação">
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={mode === 'login'}
-                      className={`sx-auth-tab ${mode === 'login' ? 'active' : ''}`}
-                      onClick={() => switchMode('login')}
-                      disabled={isBusy}
+                <div className="sx-auth-panel-inner">
+                  <div className="sx-auth-head" key={`head-${activeViewKey}`}>
+                    <h2 className="sx-auth-title">
+                      {mfaRequired
+                        ? 'Verificação em 2 Fatores'
+                        : isPasswordRecovery
+                        ? 'Definir Nova Senha'
+                        : mode === 'login'
+                        ? 'Bem-vindo de volta'
+                        : 'Criar Nova Conta'}
+                    </h2>
+                    <p className="sx-auth-subtitle">
+                      {mfaRequired
+                        ? 'Confirme o código de 6 dígitos do seu aplicativo autenticador.'
+                        : isPasswordRecovery
+                        ? 'Escolha uma nova senha forte para recuperar seu acesso.'
+                        : mode === 'login'
+                        ? 'Entre na sua conta para continuar na Solvex.'
+                        : registerStep === 1
+                        ? 'Etapa 1 de 2 · Dados de acesso e usuário único.'
+                        : 'Etapa 2 de 2 · Perfil opcional e verificação de segurança.'}
+                    </p>
+                  </div>
+
+                  {!isPasswordRecovery && !mfaRequired && (
+                    <div
+                      className="sx-auth-tabs"
+                      role="tablist"
+                      aria-label="Modo de autenticação"
                     >
-                      <i className="fa fa-right-to-bracket me-2" aria-hidden="true" />
-                      Entrar
-                    </button>
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={mode === 'register'}
-                      className={`sx-auth-tab ${mode === 'register' ? 'active' : ''}`}
-                      onClick={() => switchMode('register')}
-                      disabled={isBusy}
+                      <span
+                        className="sx-auth-tab-thumb"
+                        data-active={mode}
+                        aria-hidden="true"
+                      />
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={mode === 'login'}
+                        className={`sx-auth-tab ${mode === 'login' ? 'active' : ''}`}
+                        onClick={() => switchMode('login')}
+                        disabled={isBusy}
+                      >
+                        <i className="fa fa-right-to-bracket" aria-hidden="true" />
+                        <span>Entrar</span>
+                      </button>
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={mode === 'register'}
+                        className={`sx-auth-tab ${mode === 'register' ? 'active' : ''}`}
+                        onClick={() => switchMode('register')}
+                        disabled={isBusy}
+                      >
+                        <i className="fa fa-user-plus" aria-hidden="true" />
+                        <span>Criar Conta</span>
+                      </button>
+                    </div>
+                  )}
+
+                  {error && (
+                    <div
+                      key={error}
+                      className="alert alert-danger sx-auth-alert sx-auth-shake mb-3"
+                      role="alert"
                     >
-                      <i className="fa fa-user-plus me-2" aria-hidden="true" />
-                      Criar Conta
-                    </button>
+                      <i className="fa fa-triangle-exclamation flex-shrink-0" aria-hidden="true" />
+                      <span>{error}</span>
+                    </div>
+                  )}
+
+                  {isLocked && (
+                    <div className="alert alert-warning sx-auth-alert mb-3" role="status">
+                      <i className="fa fa-clock flex-shrink-0" aria-hidden="true" />
+                      <span>
+                        Acesso temporariamente limitado. Tente novamente em{' '}
+                        <strong className="sx-mono">{cooldownSec}s</strong>.
+                      </span>
+                    </div>
+                  )}
+
+                  {notice && (
+                    <div className="alert alert-success sx-auth-alert mb-3" role="status">
+                      <i className="fa fa-circle-check flex-shrink-0" aria-hidden="true" />
+                      <span>{notice}</span>
+                    </div>
+                  )}
+
+                  {pendingConfirmationEmail && (
+                    <div className="sx-auth-confirm-row mb-3">
+                      <span>Não recebeu o e-mail?</span>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={handleResendConfirmation}
+                        disabled={isBusy}
+                      >
+                        Reenviar confirmação
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Hidden bot trap field shared across auth forms */}
+                  <div className="sx-auth-honeypot" aria-hidden="true">
+                    <label htmlFor="sx-company-website">Website</label>
+                    <input
+                      id="sx-company-website"
+                      name="website"
+                      type="text"
+                      tabIndex={-1}
+                      autoComplete="off"
+                      value={honeypot}
+                      onChange={(e) => setHoneypot(e.target.value)}
+                    />
                   </div>
-                )}
 
-                {error && (
-                  <div className="alert alert-danger py-2 px-3 small mb-3" role="alert">
-                    <i className="fa fa-triangle-exclamation me-2" aria-hidden="true" />
-                    {error}
-                  </div>
-                )}
+                  {!isPasswordRecovery && !mfaRequired && mode === 'register' && (
+                    <div className="sx-auth-steps" aria-label="Progresso do cadastro">
+                      <div
+                        className={`sx-auth-step ${
+                          registerStep === 1 ? 'active' : 'done'
+                        }`}
+                      >
+                        <span className="sx-auth-step-num">
+                          {registerStep === 2 ? (
+                            <i className="fa fa-check" aria-hidden="true" />
+                          ) : (
+                            '1'
+                          )}
+                        </span>
+                        <span>Conta e Acesso</span>
+                      </div>
+                      <div className={`sx-auth-step ${registerStep === 2 ? 'active' : ''}`}>
+                        <span className="sx-auth-step-num">2</span>
+                        <span>Perfil e Verificação</span>
+                      </div>
+                    </div>
+                  )}
 
-                {isLocked && (
-                  <div className="alert alert-warning py-2 px-3 small mb-3" role="status">
-                    <i className="fa fa-clock me-2" aria-hidden="true" />
-                    Acesso temporariamente limitado. Tente novamente em{' '}
-                    <strong className="sx-mono">{cooldownSec}s</strong>.
-                  </div>
-                )}
-
-                {notice && (
-                  <div className="alert alert-success py-2 px-3 small mb-3" role="status">
-                    <i className="fa fa-circle-check me-2" aria-hidden="true" />
-                    {notice}
-                  </div>
-                )}
-
-                {pendingConfirmationEmail && (
-                  <div className="d-flex justify-content-between align-items-center gap-2 mb-3 small">
-                    <span style={{ color: '#94a3b8' }}>Não recebeu o e-mail?</span>
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-sm"
-                      onClick={handleResendConfirmation}
-                      disabled={isBusy}
-                    >
-                      Reenviar confirmação
-                    </button>
-                  </div>
-                )}
-
-                {/* Hidden bot trap field shared across auth forms */}
-                <div className="sx-auth-honeypot" aria-hidden="true">
-                  <label htmlFor="sx-company-website">Website</label>
-                  <input
-                    id="sx-company-website"
-                    name="website"
-                    type="text"
-                    tabIndex={-1}
-                    autoComplete="off"
-                    value={honeypot}
-                    onChange={(e) => setHoneypot(e.target.value)}
-                  />
-                </div>
-
-                {mfaRequired ? (
-                  <form onSubmit={handleMfaSubmit} noValidate>
-                    <div className="mb-3">
-                      <label htmlFor="mfa-totp-code" className="sx-auth-label">
-                        Código de Autenticação (6 dígitos)
-                      </label>
+                  <div key={activeViewKey} className="sx-auth-view">
+                    {mfaRequired ? (
+                      <form onSubmit={handleMfaSubmit} noValidate>
+                        <div className="mb-3">
+                          <label htmlFor="mfa-totp-code" className="sx-auth-label">
+                            Código de Autenticação (6 dígitos)
+                          </label>
                       <input
                         id="mfa-totp-code"
                         type="text"
@@ -728,37 +788,43 @@ export const LoginPage: React.FC<LoginPageProps> = ({ initialMode = 'login' }) =
                       <label htmlFor="login-email" className="sx-auth-label">
                         E-mail
                       </label>
-                      <input
-                        id="login-email"
-                        type="email"
-                        className="form-control sx-auth-input"
-                        placeholder="seu@email.com"
-                        autoComplete="email"
-                        value={loginEmail}
-                        onChange={(e) => setLoginEmail(e.target.value)}
-                        required
-                      />
+                      <div className="sx-auth-field">
+                        <i className="fa fa-envelope sx-auth-field-icon" aria-hidden="true" />
+                        <input
+                          id="login-email"
+                          type="email"
+                          className="form-control sx-auth-input sx-auth-input-icon"
+                          placeholder="seu@email.com"
+                          autoComplete="email"
+                          value={loginEmail}
+                          onChange={(e) => setLoginEmail(e.target.value)}
+                          required
+                        />
+                      </div>
                     </div>
 
                     <div className="mb-3">
-                      <div className="d-flex justify-content-between align-items-center mb-1">
+                      <div className="d-flex justify-content-between align-items-center gap-2 mb-1">
                         <label htmlFor="login-password" className="sx-auth-label mb-0">
                           Senha
                         </label>
                         <button
                           type="button"
-                          className="btn btn-link btn-sm p-0 text-danger text-decoration-none"
+                          className="sx-auth-link-btn"
                           onClick={handleForgotPassword}
                           disabled={isBusy || isLocked}
                         >
                           Esqueci minha senha
                         </button>
                       </div>
-                      <div className="input-group">
+                      <div className="input-group sx-auth-pw-group">
+                        <span className="sx-auth-field-icon sx-auth-field-icon-group" aria-hidden="true">
+                          <i className="fa fa-lock" />
+                        </span>
                         <input
                           id="login-password"
                           type={showLoginPassword ? 'text' : 'password'}
-                          className="form-control sx-auth-input"
+                          className="form-control sx-auth-input sx-auth-input-icon"
                           placeholder="Digite sua senha"
                           autoComplete="current-password"
                           value={loginPassword}
@@ -796,10 +862,14 @@ export const LoginPage: React.FC<LoginPageProps> = ({ initialMode = 'login' }) =
 
                     <button
                       type="submit"
-                      className="btn btn-primary w-100 sx-auth-btn"
+                      className="btn btn-primary w-100 sx-auth-btn sx-auth-btn-submit"
                       disabled={isBusy || isLocked}
                     >
-                      <i className="fa fa-right-to-bracket me-2" aria-hidden="true" />
+                      {loading ? (
+                        <i className="fa fa-circle-notch fa-spin me-2" aria-hidden="true" />
+                      ) : (
+                        <i className="fa fa-right-to-bracket me-2" aria-hidden="true" />
+                      )}
                       {loading
                         ? 'Verificando e entrando...'
                         : isLocked
@@ -809,31 +879,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ initialMode = 'login' }) =
                   </form>
                 ) : (
                   <div>
-                    <div className="sx-auth-steps" aria-label="Progresso do cadastro">
-                      <div
-                        className={`sx-auth-step ${
-                          registerStep === 1 ? 'active' : 'done'
-                        }`}
-                      >
-                        <span className="sx-auth-step-num">
-                          {registerStep === 2 ? (
-                            <i className="fa fa-check" aria-hidden="true" />
-                          ) : (
-                            '1'
-                          )}
-                        </span>
-                        <span>Conta e Acesso</span>
-                      </div>
-                      <div className={`sx-auth-step ${registerStep === 2 ? 'active' : ''}`}>
-                        <span className="sx-auth-step-num">2</span>
-                        <span>Perfil e Verificação</span>
-                      </div>
-                    </div>
-
                     {registerStep === 1 ? (
                       <form onSubmit={handleAdvanceRegisterStep} noValidate>
                         <div className="row g-3 mb-3">
-                          <div className="col-sm-6">
+                          <div className="col-12 col-sm-6">
                             <label htmlFor="reg-first-name" className="sx-auth-label">
                               Nome *
                             </label>
@@ -849,7 +898,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ initialMode = 'login' }) =
                               required
                             />
                           </div>
-                          <div className="col-sm-6">
+                          <div className="col-12 col-sm-6">
                             <label htmlFor="reg-last-name" className="sx-auth-label">
                               Sobrenome *
                             </label>
@@ -871,18 +920,21 @@ export const LoginPage: React.FC<LoginPageProps> = ({ initialMode = 'login' }) =
                           <label htmlFor="reg-username" className="sx-auth-label">
                             Usuário (@handle único) *
                           </label>
-                          <input
-                            id="reg-username"
-                            type="text"
-                            className="form-control sx-auth-input sx-mono"
-                            placeholder="ex: cyber_hunter"
-                            autoComplete="username"
-                            minLength={3}
-                            maxLength={32}
-                            value={username}
-                            onChange={(e) => setUsername(e.target.value.replace(/\s+/g, ''))}
-                            required
-                          />
+                          <div className="sx-auth-field">
+                            <i className="fa fa-at sx-auth-field-icon" aria-hidden="true" />
+                            <input
+                              id="reg-username"
+                              type="text"
+                              className="form-control sx-auth-input sx-auth-input-icon sx-mono"
+                              placeholder="ex: cyber_hunter"
+                              autoComplete="username"
+                              minLength={3}
+                              maxLength={32}
+                              value={username}
+                              onChange={(e) => setUsername(e.target.value.replace(/\s+/g, ''))}
+                              required
+                            />
+                          </div>
                           {usernameState === 'invalid' && (
                             <div className="sx-auth-username-status err">
                               Use 3 a 32 caracteres: letras, números, "_" ou "-".
@@ -911,28 +963,34 @@ export const LoginPage: React.FC<LoginPageProps> = ({ initialMode = 'login' }) =
                           <label htmlFor="reg-email" className="sx-auth-label">
                             E-mail *
                           </label>
-                          <input
-                            id="reg-email"
-                            type="email"
-                            className="form-control sx-auth-input"
-                            placeholder="pesquisador@dominio.com"
-                            autoComplete="email"
-                            value={regEmail}
-                            onChange={(e) => setRegEmail(e.target.value)}
-                            required
-                          />
+                          <div className="sx-auth-field">
+                            <i className="fa fa-envelope sx-auth-field-icon" aria-hidden="true" />
+                            <input
+                              id="reg-email"
+                              type="email"
+                              className="form-control sx-auth-input sx-auth-input-icon"
+                              placeholder="pesquisador@dominio.com"
+                              autoComplete="email"
+                              value={regEmail}
+                              onChange={(e) => setRegEmail(e.target.value)}
+                              required
+                            />
+                          </div>
                         </div>
 
                         <div className="row g-3 mb-2">
-                          <div className="col-sm-6">
+                          <div className="col-12 col-md-6">
                             <label htmlFor="reg-password" className="sx-auth-label">
                               Senha (mín. 8) *
                             </label>
-                            <div className="input-group">
+                            <div className="input-group sx-auth-pw-group">
+                              <span className="sx-auth-field-icon sx-auth-field-icon-group" aria-hidden="true">
+                                <i className="fa fa-lock" />
+                              </span>
                               <input
                                 id="reg-password"
                                 type={showRegPassword ? 'text' : 'password'}
-                                className="form-control sx-auth-input"
+                                className="form-control sx-auth-input sx-auth-input-icon"
                                 placeholder="Crie uma senha forte"
                                 autoComplete="new-password"
                                 minLength={8}
@@ -955,7 +1013,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ initialMode = 'login' }) =
                               </button>
                             </div>
                           </div>
-                          <div className="col-sm-6">
+                          <div className="col-12 col-md-6">
                             <label htmlFor="reg-confirm-password" className="sx-auth-label">
                               Confirmar Senha *
                             </label>
@@ -984,7 +1042,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ initialMode = 'login' }) =
 
                         <button
                           type="submit"
-                          className="btn btn-primary w-100 sx-auth-btn mt-3"
+                          className="btn btn-primary w-100 sx-auth-btn sx-auth-btn-submit mt-3"
                           disabled={isBusy || usernameState === 'checking'}
                         >
                           Continuar para Verificação
@@ -1079,7 +1137,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ initialMode = 'login' }) =
                           inputId="reg-security-code"
                         />
 
-                        <div className="d-grid gap-2" style={{ gridTemplateColumns: 'auto 1fr' }}>
+                        <div className="sx-auth-step-actions">
                           <button
                             type="button"
                             className="btn btn-secondary sx-auth-btn px-3"
@@ -1094,10 +1152,14 @@ export const LoginPage: React.FC<LoginPageProps> = ({ initialMode = 'login' }) =
                           </button>
                           <button
                             type="submit"
-                            className="btn btn-primary sx-auth-btn"
+                            className="btn btn-primary sx-auth-btn sx-auth-btn-submit"
                             disabled={isBusy || isLocked}
                           >
-                            <i className="fa fa-user-plus me-2" aria-hidden="true" />
+                            {loading ? (
+                              <i className="fa fa-circle-notch fa-spin me-2" aria-hidden="true" />
+                            ) : (
+                              <i className="fa fa-user-plus me-2" aria-hidden="true" />
+                            )}
                             {loading
                               ? 'Criando conta...'
                               : isLocked
@@ -1109,52 +1171,62 @@ export const LoginPage: React.FC<LoginPageProps> = ({ initialMode = 'login' }) =
                     )}
                   </div>
                 )}
+                  </div>
 
-                {googleAuthEnabled && !isPasswordRecovery && !mfaRequired && (
-                  <>
-                    <div className="sx-auth-divider">ou</div>
-                    <button
-                      type="button"
-                      className="btn btn-secondary w-100 sx-auth-btn"
-                      onClick={handleGoogleSignIn}
-                      disabled={isBusy}
-                    >
-                      <i className="fab fa-google me-2" aria-hidden="true" />
-                      {googleLoading
-                        ? 'Conectando...'
-                        : mode === 'login'
-                        ? 'Entrar com Google'
-                        : 'Cadastrar com Google'}
-                    </button>
-                  </>
-                )}
-
-                <div className="sx-auth-footer">
-                  {mode === 'login' ? (
-                    <button
-                      type="button"
-                      className="btn btn-link btn-sm p-0 text-light text-decoration-none"
-                      onClick={() => switchMode('register')}
-                    >
-                      Não tem conta? <span className="text-danger fw-semibold">Criar agora</span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className="btn btn-link btn-sm p-0 text-light text-decoration-none"
-                      onClick={() => switchMode('login')}
-                    >
-                      Já possui conta? <span className="text-danger fw-semibold">Entrar</span>
-                    </button>
+                  {googleAuthEnabled && !isPasswordRecovery && !mfaRequired && (
+                    <>
+                      <div className="sx-auth-divider">ou</div>
+                      <button
+                        type="button"
+                        className="btn btn-secondary w-100 sx-auth-btn sx-auth-btn-google"
+                        onClick={handleGoogleSignIn}
+                        disabled={isBusy}
+                      >
+                        <i className="fab fa-google me-2" aria-hidden="true" />
+                        {googleLoading
+                          ? 'Conectando...'
+                          : mode === 'login'
+                          ? 'Entrar com Google'
+                          : 'Cadastrar com Google'}
+                      </button>
+                    </>
                   )}
-                  <Link to="/" className="text-secondary text-decoration-none">
-                    Página Inicial
-                  </Link>
+
+                  <div className="sx-auth-footer">
+                    {mode === 'login' ? (
+                      <button
+                        type="button"
+                        className="sx-auth-footer-cta"
+                        onClick={() => switchMode('register')}
+                      >
+                        Não tem conta? <span className="text-danger fw-semibold">Criar agora</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="sx-auth-footer-cta"
+                        onClick={() => switchMode('login')}
+                      >
+                        Já possui conta? <span className="text-danger fw-semibold">Entrar</span>
+                      </button>
+                    )}
+                    <Link to="/" className="sx-auth-footer-home">
+                      Página Inicial
+                    </Link>
+                  </div>
+
+                  <div className="sx-auth-mobile-legal">
+                    <Link to="/site/about">Sobre</Link>
+                    <span aria-hidden="true">·</span>
+                    <Link to="/site/terms">Termos</Link>
+                    <span aria-hidden="true">·</span>
+                    <Link to="/site/privacy">Privacidade</Link>
+                  </div>
                 </div>
               </div>
             </div>
 
-            <div className="d-flex justify-content-center mt-3">
+            <div className="sx-auth-pwa-row">
               <PWAInstallButton variant="hero" />
             </div>
           </div>
