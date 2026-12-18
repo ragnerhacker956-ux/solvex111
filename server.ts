@@ -440,6 +440,10 @@ export class ErrorOverlay {}
       return html;
     };
 
+    app.get('/index.html', (_req: Request, res: Response) => {
+      res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+      res.type('text/html').send(renderProdHtml());
+    });
     app.use(
       '/assets',
       express.static(path.join(distClientDir, 'assets'), {
@@ -455,7 +459,8 @@ export class ErrorOverlay {}
           if (
             filePath.endsWith('sw.js') ||
             filePath.endsWith('registerSW.js') ||
-            filePath.endsWith('.webmanifest')
+            filePath.endsWith('.webmanifest') ||
+            filePath.endsWith('.html')
           ) {
             res.setHeader('Cache-Control', 'no-cache, must-revalidate');
           }
@@ -469,7 +474,15 @@ export class ErrorOverlay {}
   }
 
   const server = app.listen(PORT, HOST, () => {
-    console.log(`Solvex Cybersecurity server listening on http://${HOST}:${PORT}`);
+    const { url, key } = getRuntimeSupabaseConfig();
+    console.log(
+      `Solvex Cybersecurity server listening on http://${HOST}:${PORT} (supabaseConfigured=${Boolean(url && key)})`
+    );
+    if (!url || !key) {
+      console.warn(
+        'AVISO: SUPABASE_URL e/ou SUPABASE_PUBLISHABLE_KEY não estão definidas neste ambiente.'
+      );
+    }
   });
 
   const shutdown = () => {
