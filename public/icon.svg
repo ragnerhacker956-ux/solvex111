@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="45%" r="65%">
+      <stop offset="0%" stop-color="#181e29" />
+      <stop offset="100%" stop-color="#0a0d12" />
+    </radialGradient>
+    <linearGradient id="silver" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f1f5f9" />
+      <stop offset="100%" stop-color="#94a3b8" />
+    </linearGradient>
+    <linearGradient id="crimson" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ef4444" />
+      <stop offset="100%" stop-color="#b91c1c" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="url(#bg)" />
+  <path
+    d="M256 88 L398 168 L398 214 L256 134 L172 182 L318 264 L276 288 L114 196 L114 168 Z"
+    fill="url(#silver)"
+  />
+  <path
+    d="M114 298 L256 378 L340 330 L194 248 L236 224 L398 316 L398 344 L256 424 L114 344 Z"
+    fill="url(#crimson)"
+  />
+</svg>

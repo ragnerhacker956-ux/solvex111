@@ -1,0 +1,8 @@
+{
+  "name": "Open Source Social Network",
+  "description": "Open Source Social Network (OSSN) migrated to Express + EJS with news feed, profiles, groups, friends, messages, notifications, and search.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

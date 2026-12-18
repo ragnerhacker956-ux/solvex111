@@ -1,0 +1,1314 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Pillar 0: Default Deny Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================
+    // Global Hardened Primitives
+    // =========================================================
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'biscato310@gmail.com'
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidLongId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 260 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    // =========================================================
+    // Entity Validation Blueprints
+    // =========================================================
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+        'uid', 'username', 'usernameLower', 'firstName', 'lastName', 'fullname',
+        'specialty', 'gender', 'bio', 'avatarUrl', 'coverUrl', 'visibility',
+        'lastActivity', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'uid', 'username', 'usernameLower', 'firstName', 'lastName', 'fullname',
+        'specialty', 'gender', 'bio', 'avatarUrl', 'coverUrl', 'visibility',
+        'xp', 'lastActivity', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.uid) &&
+      isBoundedString(data.username, 3, 32) &&
+      data.username.matches('^[a-zA-Z0-9_\\-]+$') &&
+      isBoundedString(data.usernameLower, 3, 32) &&
+      data.usernameLower.matches('^[a-z0-9_\\-]+$') &&
+      isBoundedString(data.firstName, 1, 60) &&
+      isBoundedString(data.lastName, 1, 60) &&
+      isBoundedString(data.fullname, 1, 125) &&
+      isBoundedString(data.specialty, 0, 100) &&
+      data.gender in ['male', 'female', 'other'] &&
+      isBoundedString(data.bio, 0, 600) &&
+      isBoundedString(data.avatarUrl, 0, 500) &&
+      isBoundedString(data.coverUrl, 0, 500) &&
+      data.visibility == 'public' &&
+      (!('xp' in data) || (data.xp is int && data.xp >= 0 && data.xp <= 1000000)) &&
+      data.lastActivity is timestamp &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidXpEvent(data) {
+      return data.keys().hasAll(['uid', 'action', 'points', 'label', 'refId', 'createdAt']) &&
+      data.keys().hasOnly(['uid', 'action', 'points', 'label', 'refId', 'createdAt']) &&
+      isValidId(data.uid) &&
+      data.action in [
+        'post', 'comment', 'friend', 'course_create',
+        'lesson_create', 'lesson_complete', 'course_complete', 'admin_award'
+      ] &&
+      data.points is int && data.points >= 1 && data.points <= 500 &&
+      isBoundedString(data.label, 1, 140) &&
+      isValidLongId(data.refId) &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidUserPrivateInfo(data) {
+      return data.keys().hasAll(['uid', 'email', 'birthdate', 'createdAt', 'updatedAt']) &&
+      data.keys().hasOnly(['uid', 'email', 'birthdate', 'createdAt', 'updatedAt']) &&
+      isValidId(data.uid) &&
+      isBoundedString(data.email, 3, 180) &&
+      isBoundedString(data.birthdate, 0, 20) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidUsernameClaim(data) {
+      return data.keys().hasAll(['uid', 'usernameLower', 'createdAt']) &&
+      data.keys().hasOnly(['uid', 'usernameLower', 'createdAt']) &&
+      isValidId(data.uid) &&
+      isBoundedString(data.usernameLower, 3, 32) &&
+      data.usernameLower.matches('^[a-z0-9_\\-]+$') &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidAdminMarker(data) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt']) &&
+      data.keys().hasOnly(['uid', 'email', 'createdAt']) &&
+      isValidId(data.uid) &&
+      isBoundedString(data.email, 3, 180) &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll(['siteName', 'language', 'siteVersion', 'updatedAt']) &&
+      data.keys().hasOnly(['siteName', 'language', 'siteVersion', 'updatedAt']) &&
+      isBoundedString(data.siteName, 1, 80) &&
+      data.language == 'pt-BR' &&
+      isBoundedString(data.siteVersion, 1, 20) &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidSiteAdminConfig(data) {
+      return data.keys().hasAll(['ownerEmail', 'updatedAt']) &&
+      data.keys().hasOnly(['ownerEmail', 'updatedAt']) &&
+      isBoundedString(data.ownerEmail, 3, 180) &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidIdList(listData, maxLen) {
+      return listData is list &&
+      listData.size() <= maxLen &&
+      (listData.size() == 0 || (listData[0] is string && listData[0].size() <= 128));
+    }
+
+    function isValidPost(data) {
+      return data.keys().hasAll([
+        'authorUid', 'ownerUid', 'wallType', 'category', 'text', 'codeSnippet',
+        'location', 'imageUrl', 'taggedUids', 'access', 'likesCount', 'commentsCount',
+        'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'authorUid', 'ownerUid', 'wallType', 'category', 'text', 'codeSnippet',
+        'location', 'imageUrl', 'taggedUids', 'access', 'likesCount', 'commentsCount',
+        'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.authorUid) &&
+      isValidId(data.ownerUid) &&
+      data.wallType in ['user', 'group'] &&
+      data.category in [
+        'Geral', 'Pentest Web', 'AppSec & Código', 'Red Team',
+        'Blue Team & Defesa', 'CTF & Write-up', 'Bug Bounty'
+      ] &&
+      isBoundedString(data.text, 0, 5000) &&
+      isBoundedString(data.codeSnippet, 0, 10000) &&
+      isBoundedString(data.location, 0, 120) &&
+      isBoundedString(data.imageUrl, 0, 500) &&
+      (data.text.size() > 0 || data.codeSnippet.size() > 0 || data.imageUrl.size() > 0) &&
+      isValidIdList(data.taggedUids, 10) &&
+      (data.access == 2 || data.access == 3) &&
+      data.likesCount is int && data.likesCount >= 0 &&
+      data.commentsCount is int && data.commentsCount >= 0 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidComment(data) {
+      return data.keys().hasAll(['postId', 'authorUid', 'text', 'createdAt']) &&
+      data.keys().hasOnly(['postId', 'authorUid', 'text', 'createdAt']) &&
+      isValidId(data.postId) &&
+      isValidId(data.authorUid) &&
+      isBoundedString(data.text, 1, 2000) &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidReaction(data) {
+      return data.keys().hasAll(['postId', 'userId', 'subtype', 'updatedAt']) &&
+      data.keys().hasOnly(['postId', 'userId', 'subtype', 'updatedAt']) &&
+      isValidId(data.postId) &&
+      isValidId(data.userId) &&
+      data.subtype in ['like', 'love', 'haha', 'wow', 'sad', 'angry'] &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidFriendRequest(data) {
+      return data.keys().hasAll(['fromUid', 'toUid', 'status', 'createdAt', 'updatedAt']) &&
+      data.keys().hasOnly(['fromUid', 'toUid', 'status', 'createdAt', 'updatedAt']) &&
+      isValidId(data.fromUid) &&
+      isValidId(data.toUid) &&
+      data.fromUid != data.toUid &&
+      data.status in ['pending', 'accepted', 'rejected'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidFriendEdge(data) {
+      return data.keys().hasAll(['uid', 'visibility', 'createdAt']) &&
+      data.keys().hasOnly(['uid', 'visibility', 'createdAt']) &&
+      isValidId(data.uid) &&
+      data.visibility == 'public' &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidGroup(data) {
+      return data.keys().hasAll([
+        'ownerUid', 'title', 'description', 'privacy', 'coverUrl',
+        'membersCount', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerUid', 'title', 'description', 'privacy', 'coverUrl',
+        'membersCount', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.ownerUid) &&
+      isBoundedString(data.title, 2, 100) &&
+      isBoundedString(data.description, 0, 1000) &&
+      (data.privacy == 2 || data.privacy == 3) &&
+      isBoundedString(data.coverUrl, 0, 500) &&
+      data.membersCount is int && data.membersCount >= 1 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidGroupMember(data) {
+      return data.keys().hasAll(['groupId', 'uid', 'role', 'joinedAt']) &&
+      data.keys().hasOnly(['groupId', 'uid', 'role', 'joinedAt']) &&
+      isValidId(data.groupId) &&
+      isValidId(data.uid) &&
+      data.role in ['owner', 'member'] &&
+      data.joinedAt is timestamp;
+    }
+
+    function isValidGroupInvite(data) {
+      return data.keys().hasAll(['groupId', 'invitedUid', 'invitedByUid', 'createdAt']) &&
+      data.keys().hasOnly(['groupId', 'invitedUid', 'invitedByUid', 'createdAt']) &&
+      isValidId(data.groupId) &&
+      isValidId(data.invitedUid) &&
+      isValidId(data.invitedByUid) &&
+      data.invitedUid != data.invitedByUid &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidUserGroupInvite(data) {
+      return data.keys().hasAll(['groupId', 'groupTitle', 'invitedUid', 'invitedByUid', 'createdAt']) &&
+      data.keys().hasOnly(['groupId', 'groupTitle', 'invitedUid', 'invitedByUid', 'createdAt']) &&
+      isValidId(data.groupId) &&
+      isBoundedString(data.groupTitle, 2, 100) &&
+      isValidId(data.invitedUid) &&
+      isValidId(data.invitedByUid) &&
+      data.invitedUid != data.invitedByUid &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidConversation(data) {
+      return data.keys().hasAll([
+        'participantA', 'participantB', 'lastMessage', 'lastSenderUid',
+        'unreadByA', 'unreadByB', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'participantA', 'participantB', 'lastMessage', 'lastSenderUid',
+        'unreadByA', 'unreadByB', 'updatedAt'
+      ]) &&
+      isValidId(data.participantA) &&
+      isValidId(data.participantB) &&
+      data.participantA < data.participantB &&
+      isBoundedString(data.lastMessage, 0, 500) &&
+      isValidId(data.lastSenderUid) &&
+      data.unreadByA is int && data.unreadByA >= 0 &&
+      data.unreadByB is int && data.unreadByB >= 0 &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidMessage(data) {
+      return data.keys().hasAll(['conversationId', 'fromUid', 'toUid', 'text', 'viewed', 'createdAt']) &&
+      data.keys().hasOnly(['conversationId', 'fromUid', 'toUid', 'text', 'viewed', 'createdAt']) &&
+      isValidLongId(data.conversationId) &&
+      isValidId(data.fromUid) &&
+      isValidId(data.toUid) &&
+      data.fromUid != data.toUid &&
+      isBoundedString(data.text, 1, 4000) &&
+      data.viewed is bool &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll(['ownerUid', 'actorUid', 'type', 'subjectId', 'text', 'url', 'viewed', 'createdAt']) &&
+      data.keys().hasOnly(['ownerUid', 'actorUid', 'type', 'subjectId', 'text', 'url', 'viewed', 'createdAt']) &&
+      isValidId(data.ownerUid) &&
+      isValidId(data.actorUid) &&
+      data.ownerUid != data.actorUid &&
+      data.type in [
+        'like:post', 'comments:post', 'friend:request',
+        'friend:accept', 'wall:post:group', 'group:invite', 'training:enroll'
+      ] &&
+      isValidId(data.subjectId) &&
+      isBoundedString(data.text, 1, 300) &&
+      isBoundedString(data.url, 1, 200) &&
+      data.viewed is bool &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidTrainingEnv(data) {
+      return data.keys().hasAll([
+        'instructorUid', 'title', 'summary', 'category', 'difficulty',
+        'coverUrl', 'estimatedMinutes', 'visibility', 'lessonsCount',
+        'studentsCount', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'instructorUid', 'title', 'summary', 'category', 'difficulty',
+        'coverUrl', 'estimatedMinutes', 'visibility', 'lessonsCount',
+        'studentsCount', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.instructorUid) &&
+      isBoundedString(data.title, 3, 120) &&
+      isBoundedString(data.summary, 0, 1000) &&
+      data.category in [
+        'Pentest Web', 'AppSec & Código', 'Red Team', 'Blue Team & Defesa',
+        'CTF & Write-up', 'Bug Bounty', 'Engenharia Reversa', 'Redes & Infra'
+      ] &&
+      data.difficulty in ['Iniciante', 'Intermediário', 'Avançado', 'Especialista'] &&
+      isBoundedString(data.coverUrl, 0, 500) &&
+      data.estimatedMinutes is int && data.estimatedMinutes >= 5 && data.estimatedMinutes <= 10000 &&
+      data.visibility in ['published', 'draft'] &&
+      data.lessonsCount is int && data.lessonsCount >= 0 &&
+      data.studentsCount is int && data.studentsCount >= 0 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidTrainingLesson(data) {
+      return data.keys().hasAll([
+        'envId', 'instructorUid', 'orderIndex', 'moduleName', 'title',
+        'lessonType', 'content', 'codeLab', 'resourceUrl', 'imageUrl',
+        'challengePrompt', 'challengeAnswer', 'xpReward', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'envId', 'instructorUid', 'orderIndex', 'moduleName', 'title',
+        'lessonType', 'content', 'codeLab', 'resourceUrl', 'imageUrl',
+        'challengePrompt', 'challengeAnswer', 'xpReward', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.envId) &&
+      isValidId(data.instructorUid) &&
+      data.orderIndex is int && data.orderIndex >= 1 && data.orderIndex <= 500 &&
+      isBoundedString(data.moduleName, 1, 80) &&
+      isBoundedString(data.title, 2, 120) &&
+      data.lessonType in ['theory', 'lab', 'ctf', 'quiz'] &&
+      isBoundedString(data.content, 1, 12000) &&
+      isBoundedString(data.codeLab, 0, 10000) &&
+      isBoundedString(data.resourceUrl, 0, 500) &&
+      isBoundedString(data.imageUrl, 0, 500) &&
+      isBoundedString(data.challengePrompt, 0, 1000) &&
+      isBoundedString(data.challengeAnswer, 0, 300) &&
+      data.xpReward is int && data.xpReward >= 10 && data.xpReward <= 100 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidTrainingEnrollment(data) {
+      return data.keys().hasAll([
+        'envId', 'uid', 'completedLessonIds', 'completedCount',
+        'progressPct', 'isCompleted', 'enrolledAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'envId', 'uid', 'completedLessonIds', 'completedCount',
+        'progressPct', 'isCompleted', 'enrolledAt', 'updatedAt'
+      ]) &&
+      isValidId(data.envId) &&
+      isValidId(data.uid) &&
+      isValidIdList(data.completedLessonIds, 100) &&
+      data.completedCount is int && data.completedCount >= 0 &&
+      data.progressPct is int && data.progressPct >= 0 && data.progressPct <= 100 &&
+      data.isCompleted is bool &&
+      data.enrolledAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function canViewPostData(postData) {
+      return (
+        isAdmin() ||
+        postData.access == 2 ||
+        postData.authorUid == request.auth.uid ||
+        (postData.wallType == 'user' && (
+          postData.ownerUid == request.auth.uid ||
+          exists(/databases/$(database)/documents/users/$(request.auth.uid)/friends/$(postData.authorUid))
+        )) ||
+        (postData.wallType == 'group' &&
+          exists(/databases/$(database)/documents/groups/$(postData.ownerUid)/members/$(request.auth.uid))
+        )
+      );
+    }
+
+    function isGroupMemberOrOwner(groupId) {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/groups/$(groupId)) && (
+          get(/databases/$(database)/documents/groups/$(groupId)).data.ownerUid == request.auth.uid ||
+          exists(/databases/$(database)/documents/groups/$(groupId)/members/$(request.auth.uid)) ||
+          isAdmin()
+        );
+    }
+
+    // =========================================================
+    // Connectivity Check Document
+    // =========================================================
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // =========================================================
+    // Users (Public Profile vs Private PII Split + XP Merit)
+    // =========================================================
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn() && resource.data.visibility == 'public';
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        (!('xp' in incoming()) || incoming().xp == 0) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        incoming().lastActivity == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().username == existing().username &&
+        incoming().usernameLower == existing().usernameLower &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            isOwner(userId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'firstName', 'lastName', 'fullname',
+              'specialty', 'gender', 'bio', 'avatarUrl', 'coverUrl', 'lastActivity', 'updatedAt'
+            ])
+          ) ||
+          (
+            isOwner(userId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['xp', 'lastActivity', 'updatedAt']) &&
+            incoming().xp is int &&
+            incoming().xp > (('xp' in existing()) ? existing().xp : 0) &&
+            incoming().xp <= (('xp' in existing()) ? existing().xp : 0) + 150
+          )
+        );
+      allow delete: if isAdmin() && isValidId(userId);
+
+      match /private/{docId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && isValidId(userId) && (resource.data.uid == request.auth.uid || isAdmin());
+        allow create: if isVerifiedUser() &&
+          isValidId(userId) &&
+          docId == 'info' &&
+          isOwner(userId) &&
+          isValidUserPrivateInfo(incoming()) &&
+          incoming().uid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser() &&
+          isValidId(userId) &&
+          docId == 'info' &&
+          isValidUserPrivateInfo(incoming()) &&
+          incoming().uid == existing().uid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (
+            isAdmin() ||
+            (
+              isOwner(userId) &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['email', 'birthdate', 'updatedAt'])
+            )
+          );
+      }
+
+      match /xpEvents/{eventId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidLongId(eventId) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && isValidId(userId) && (resource.data.uid == request.auth.uid || isAdmin());
+        allow create: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidLongId(eventId) &&
+          (isOwner(userId) || isAdmin()) &&
+          isValidXpEvent(incoming()) &&
+          incoming().uid == userId &&
+          incoming().createdAt == request.time &&
+          (isAdmin() || incoming().points <= 100);
+      }
+
+      match /friends/{friendUid} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(friendUid);
+        allow list: if isSignedIn() && isValidId(userId) && (resource.data.visibility == 'public' || isOwner(userId) || isAdmin());
+        allow create: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(friendUid) &&
+          userId != friendUid &&
+          (isOwner(userId) || request.auth.uid == friendUid) &&
+          isValidFriendEdge(incoming()) &&
+          incoming().uid == friendUid &&
+          incoming().createdAt == request.time &&
+          (
+            exists(/databases/$(database)/documents/friendRequests/$(friendUid + '_' + userId)) ||
+            exists(/databases/$(database)/documents/friendRequests/$(userId + '_' + friendUid))
+          );
+        allow delete: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(friendUid) &&
+          (isOwner(userId) || request.auth.uid == friendUid || isAdmin());
+      }
+
+      match /notifications/{notifId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(notifId) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && isValidId(userId) && (resource.data.ownerUid == request.auth.uid || isAdmin());
+        allow create: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(notifId) &&
+          isValidNotification(incoming()) &&
+          incoming().ownerUid == userId &&
+          incoming().actorUid == request.auth.uid &&
+          incoming().viewed == false &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(notifId) &&
+          isValidNotification(incoming()) &&
+          incoming().ownerUid == existing().ownerUid &&
+          incoming().actorUid == existing().actorUid &&
+          incoming().createdAt == existing().createdAt &&
+          (
+            isAdmin() ||
+            (
+              isOwner(userId) &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['viewed']) &&
+              incoming().viewed == true
+            )
+          );
+        allow delete: if isVerifiedUser() && isValidId(userId) && isValidId(notifId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /groupMemberships/{groupId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(groupId) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && isValidId(userId) && (resource.data.uid == request.auth.uid || isAdmin());
+        allow create: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(groupId) &&
+          isOwner(userId) &&
+          isValidGroupMember(incoming()) &&
+          incoming().uid == request.auth.uid &&
+          incoming().groupId == groupId &&
+          incoming().joinedAt == request.time &&
+          (
+            (
+              incoming().role == 'owner' &&
+              existsAfter(/databases/$(database)/documents/groups/$(groupId)) &&
+              getAfter(/databases/$(database)/documents/groups/$(groupId)).data.ownerUid == request.auth.uid
+            ) ||
+            (
+              incoming().role == 'member' &&
+              exists(/databases/$(database)/documents/groups/$(groupId)/invites/$(request.auth.uid))
+            ) ||
+            isAdmin()
+          );
+        allow delete: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(groupId) &&
+          (
+            isOwner(userId) ||
+            (exists(/databases/$(database)/documents/groups/$(groupId)) && get(/databases/$(database)/documents/groups/$(groupId)).data.ownerUid == request.auth.uid) ||
+            isAdmin()
+          );
+      }
+
+      match /groupInvites/{groupId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(groupId) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && isValidId(userId) && (resource.data.invitedUid == request.auth.uid || isAdmin());
+        allow create: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(groupId) &&
+          isValidUserGroupInvite(incoming()) &&
+          incoming().invitedUid == userId &&
+          incoming().groupId == groupId &&
+          incoming().invitedByUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/groups/$(groupId)) &&
+          get(/databases/$(database)/documents/groups/$(groupId)).data.ownerUid == request.auth.uid;
+        allow delete: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(groupId) &&
+          (
+            isOwner(userId) ||
+            (resource != null && existing().invitedByUid == request.auth.uid) ||
+            isAdmin()
+          );
+      }
+    }
+
+    // =========================================================
+    // Username Uniqueness Registry
+    // =========================================================
+    match /usernames/{usernameLower} {
+      allow get: if isSignedIn() && isValidId(usernameLower);
+      allow create: if isVerifiedUser() &&
+        isValidId(usernameLower) &&
+        isValidUsernameClaim(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().usernameLower == usernameLower &&
+        incoming().createdAt == request.time;
+      allow delete: if isVerifiedUser() &&
+        isValidId(usernameLower) &&
+        (existing().uid == request.auth.uid || isAdmin());
+    }
+
+    // =========================================================
+    // Admin Roles & Site Configuration
+    // =========================================================
+    match /admins/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if isAdmin() && isValidId(userId) && (request.resource == null || isValidAdminMarker(incoming()));
+    }
+
+    match /siteSettings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow create, update: if isAdmin() &&
+        isValidId(settingId) &&
+        settingId == 'main' &&
+        isValidSiteSettings(incoming()) &&
+        incoming().updatedAt == request.time;
+    }
+
+    match /siteAdminConfig/{configId} {
+      allow get: if isAdmin() && isValidId(configId);
+      allow create, update: if isAdmin() &&
+        isValidId(configId) &&
+        configId == 'main' &&
+        isValidSiteAdminConfig(incoming()) &&
+        incoming().updatedAt == request.time;
+    }
+
+    // =========================================================
+    // Wall Posts, Comments & Reactions
+    // =========================================================
+    match /posts/{postId} {
+      allow get: if isSignedIn() && isValidId(postId) && (resource == null || canViewPostData(existing()));
+      allow list: if isSignedIn() && (
+        resource.data.access == 2 ||
+        resource.data.authorUid == request.auth.uid ||
+        resource.data.ownerUid == request.auth.uid ||
+        isAdmin()
+      );
+      allow create: if isVerifiedUser() &&
+        isValidId(postId) &&
+        isValidPost(incoming()) &&
+        incoming().authorUid == request.auth.uid &&
+        incoming().likesCount == 0 &&
+        incoming().commentsCount == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        (
+          (incoming().wallType == 'user' && exists(/databases/$(database)/documents/users/$(incoming().ownerUid))) ||
+          (incoming().wallType == 'group' && exists(/databases/$(database)/documents/groups/$(incoming().ownerUid)/members/$(request.auth.uid)))
+        );
+      allow update: if isVerifiedUser() &&
+        isValidId(postId) &&
+        isValidPost(incoming()) &&
+        incoming().authorUid == existing().authorUid &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().wallType == existing().wallType &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            existing().authorUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'category', 'text', 'codeSnippet', 'location', 'access', 'updatedAt'
+            ])
+          ) ||
+          (
+            canViewPostData(existing()) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt']) &&
+            (
+              (
+                incoming().likesCount == existing().likesCount + 1 &&
+                !exists(/databases/$(database)/documents/posts/$(postId)/reactions/$(request.auth.uid)) &&
+                existsAfter(/databases/$(database)/documents/posts/$(postId)/reactions/$(request.auth.uid))
+              ) ||
+              (
+                incoming().likesCount == existing().likesCount - 1 &&
+                exists(/databases/$(database)/documents/posts/$(postId)/reactions/$(request.auth.uid)) &&
+                !existsAfter(/databases/$(database)/documents/posts/$(postId)/reactions/$(request.auth.uid))
+              )
+            )
+          ) ||
+          (
+            canViewPostData(existing()) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['commentsCount', 'updatedAt']) &&
+            (incoming().commentsCount == existing().commentsCount + 1 || incoming().commentsCount == existing().commentsCount - 1)
+          )
+        );
+      allow delete: if isVerifiedUser() &&
+        isValidId(postId) &&
+        (existing().authorUid == request.auth.uid || existing().ownerUid == request.auth.uid || isAdmin());
+
+      match /comments/{commentId} {
+        allow get: if isSignedIn() &&
+          isValidId(postId) &&
+          isValidId(commentId) &&
+          exists(/databases/$(database)/documents/posts/$(postId)) &&
+          canViewPostData(get(/databases/$(database)/documents/posts/$(postId)).data);
+        allow list: if isSignedIn() &&
+          isValidId(postId) &&
+          resource.data.postId == postId &&
+          exists(/databases/$(database)/documents/posts/$(postId)) &&
+          canViewPostData(get(/databases/$(database)/documents/posts/$(postId)).data);
+        allow create: if isVerifiedUser() &&
+          isValidId(postId) &&
+          isValidId(commentId) &&
+          isValidComment(incoming()) &&
+          incoming().postId == postId &&
+          incoming().authorUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/posts/$(postId)) &&
+          canViewPostData(get(/databases/$(database)/documents/posts/$(postId)).data);
+        allow delete: if isVerifiedUser() &&
+          isValidId(postId) &&
+          isValidId(commentId) &&
+          (
+            existing().authorUid == request.auth.uid ||
+            get(/databases/$(database)/documents/posts/$(postId)).data.authorUid == request.auth.uid ||
+            isAdmin()
+          );
+      }
+
+      match /reactions/{userId} {
+        allow get: if isSignedIn() &&
+          isValidId(postId) &&
+          isValidId(userId) &&
+          exists(/databases/$(database)/documents/posts/$(postId)) &&
+          canViewPostData(get(/databases/$(database)/documents/posts/$(postId)).data);
+        allow list: if isSignedIn() &&
+          isValidId(postId) &&
+          resource.data.postId == postId &&
+          exists(/databases/$(database)/documents/posts/$(postId)) &&
+          canViewPostData(get(/databases/$(database)/documents/posts/$(postId)).data);
+        allow create, update: if isVerifiedUser() &&
+          isValidId(postId) &&
+          isValidId(userId) &&
+          isOwner(userId) &&
+          isValidReaction(incoming()) &&
+          incoming().postId == postId &&
+          incoming().userId == request.auth.uid &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/posts/$(postId)) &&
+          canViewPostData(get(/databases/$(database)/documents/posts/$(postId)).data);
+        allow delete: if isVerifiedUser() &&
+          isValidId(postId) &&
+          isValidId(userId) &&
+          (isOwner(userId) || isAdmin());
+      }
+    }
+
+    // =========================================================
+    // Friend Requests (Terminal State Locking)
+    // =========================================================
+    match /friendRequests/{requestId} {
+      allow get: if isSignedIn() &&
+        isValidLongId(requestId) &&
+        (
+          (resource == null && (requestId.matches('^' + request.auth.uid + '_.*') || requestId.matches('.*_' + request.auth.uid + '$'))) ||
+          (resource != null && (existing().fromUid == request.auth.uid || existing().toUid == request.auth.uid)) ||
+          isAdmin()
+        );
+      allow list: if isSignedIn() &&
+        (resource.data.fromUid == request.auth.uid || resource.data.toUid == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() &&
+        isValidLongId(requestId) &&
+        isValidFriendRequest(incoming()) &&
+        incoming().fromUid == request.auth.uid &&
+        incoming().status == 'pending' &&
+        requestId == (incoming().fromUid + '_' + incoming().toUid) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/users/$(incoming().toUid));
+      allow update: if isVerifiedUser() &&
+        isValidLongId(requestId) &&
+        isValidFriendRequest(incoming()) &&
+        incoming().fromUid == existing().fromUid &&
+        incoming().toUid == existing().toUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            existing().status == 'pending' &&
+            existing().toUid == request.auth.uid &&
+            incoming().status in ['accepted', 'rejected'] &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+      allow delete: if isVerifiedUser() &&
+        isValidLongId(requestId) &&
+        (
+          (resource == null && (requestId.matches('^' + request.auth.uid + '_.*') || requestId.matches('.*_' + request.auth.uid + '$'))) ||
+          (resource != null && (existing().fromUid == request.auth.uid || existing().toUid == request.auth.uid)) ||
+          isAdmin()
+        );
+    }
+
+    // =========================================================
+    // Private Invite-Only Technical Communities (Groups)
+    // =========================================================
+    match /groups/{groupId} {
+      allow get: if isSignedIn() &&
+        isValidId(groupId) &&
+        (
+          resource == null ||
+          existing().ownerUid == request.auth.uid ||
+          exists(/databases/$(database)/documents/groups/$(groupId)/members/$(request.auth.uid)) ||
+          exists(/databases/$(database)/documents/groups/$(groupId)/invites/$(request.auth.uid)) ||
+          isAdmin()
+        );
+      allow list: if isSignedIn() &&
+        (
+          resource.data.ownerUid == request.auth.uid ||
+          isAdmin()
+        );
+      allow create: if isVerifiedUser() &&
+        isValidId(groupId) &&
+        isValidGroup(incoming()) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().membersCount == 1 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/groups/$(groupId)/members/$(request.auth.uid)) &&
+        existsAfter(/databases/$(database)/documents/users/$(request.auth.uid)/groupMemberships/$(groupId));
+      allow update: if isVerifiedUser() &&
+        isValidId(groupId) &&
+        isValidGroup(incoming()) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            existing().ownerUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'description', 'privacy', 'coverUrl', 'updatedAt'
+            ])
+          ) ||
+          (
+            existing().ownerUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['membersCount', 'updatedAt']) &&
+            incoming().membersCount == existing().membersCount - 1 &&
+            incoming().membersCount >= 1
+          ) ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['membersCount', 'updatedAt']) &&
+            (
+              (
+                incoming().membersCount == existing().membersCount + 1 &&
+                !exists(/databases/$(database)/documents/groups/$(groupId)/members/$(request.auth.uid)) &&
+                existsAfter(/databases/$(database)/documents/groups/$(groupId)/members/$(request.auth.uid))
+              ) ||
+              (
+                incoming().membersCount == existing().membersCount - 1 &&
+                exists(/databases/$(database)/documents/groups/$(groupId)/members/$(request.auth.uid)) &&
+                !existsAfter(/databases/$(database)/documents/groups/$(groupId)/members/$(request.auth.uid))
+              )
+            )
+          )
+        );
+      allow delete: if isVerifiedUser() &&
+        isValidId(groupId) &&
+        (existing().ownerUid == request.auth.uid || isAdmin());
+
+      match /members/{userId} {
+        allow get: if isSignedIn() &&
+          isValidId(groupId) &&
+          isValidId(userId) &&
+          (isOwner(userId) || isGroupMemberOrOwner(groupId));
+        allow list: if isSignedIn() &&
+          isValidId(groupId) &&
+          resource.data.groupId == groupId &&
+          isGroupMemberOrOwner(groupId);
+        allow create: if isVerifiedUser() &&
+          isValidId(groupId) &&
+          isValidId(userId) &&
+          isOwner(userId) &&
+          isValidGroupMember(incoming()) &&
+          incoming().groupId == groupId &&
+          incoming().uid == request.auth.uid &&
+          incoming().joinedAt == request.time &&
+          (
+            (
+              incoming().role == 'owner' &&
+              existsAfter(/databases/$(database)/documents/groups/$(groupId)) &&
+              getAfter(/databases/$(database)/documents/groups/$(groupId)).data.ownerUid == request.auth.uid
+            ) ||
+            (
+              incoming().role == 'member' &&
+              exists(/databases/$(database)/documents/groups/$(groupId)) &&
+              exists(/databases/$(database)/documents/groups/$(groupId)/invites/$(request.auth.uid))
+            ) ||
+            isAdmin()
+          );
+        allow delete: if isVerifiedUser() &&
+          isValidId(groupId) &&
+          isValidId(userId) &&
+          exists(/databases/$(database)/documents/groups/$(groupId)) &&
+          (
+            (isOwner(userId) && get(/databases/$(database)/documents/groups/$(groupId)).data.ownerUid != request.auth.uid) ||
+            get(/databases/$(database)/documents/groups/$(groupId)).data.ownerUid == request.auth.uid ||
+            isAdmin()
+          );
+      }
+
+      match /invites/{userId} {
+        allow get: if isSignedIn() &&
+          isValidId(groupId) &&
+          isValidId(userId) &&
+          (
+            isOwner(userId) ||
+            (exists(/databases/$(database)/documents/groups/$(groupId)) && get(/databases/$(database)/documents/groups/$(groupId)).data.ownerUid == request.auth.uid) ||
+            isAdmin()
+          );
+        allow list: if isSignedIn() &&
+          isValidId(groupId) &&
+          resource.data.groupId == groupId &&
+          exists(/databases/$(database)/documents/groups/$(groupId)) &&
+          (get(/databases/$(database)/documents/groups/$(groupId)).data.ownerUid == request.auth.uid || isAdmin());
+        allow create: if isVerifiedUser() &&
+          isValidId(groupId) &&
+          isValidId(userId) &&
+          isValidGroupInvite(incoming()) &&
+          incoming().groupId == groupId &&
+          incoming().invitedUid == userId &&
+          incoming().invitedByUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/groups/$(groupId)) &&
+          get(/databases/$(database)/documents/groups/$(groupId)).data.ownerUid == request.auth.uid &&
+          exists(/databases/$(database)/documents/users/$(userId));
+        allow delete: if isVerifiedUser() &&
+          isValidId(groupId) &&
+          isValidId(userId) &&
+          (
+            isOwner(userId) ||
+            (exists(/databases/$(database)/documents/groups/$(groupId)) && get(/databases/$(database)/documents/groups/$(groupId)).data.ownerUid == request.auth.uid) ||
+            isAdmin()
+          );
+      }
+
+      match /posts/{postId} {
+        allow get: if isSignedIn() &&
+          isValidId(groupId) &&
+          isValidId(postId) &&
+          isGroupMemberOrOwner(groupId);
+        allow list: if isSignedIn() &&
+          isValidId(groupId) &&
+          resource.data.ownerUid == groupId &&
+          isGroupMemberOrOwner(groupId);
+        allow create: if isVerifiedUser() &&
+          isValidId(groupId) &&
+          isValidId(postId) &&
+          isValidPost(incoming()) &&
+          incoming().authorUid == request.auth.uid &&
+          incoming().ownerUid == groupId &&
+          incoming().wallType == 'group' &&
+          incoming().access == 3 &&
+          incoming().likesCount == 0 &&
+          incoming().commentsCount == 0 &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isGroupMemberOrOwner(groupId);
+        allow update: if isVerifiedUser() &&
+          isValidId(groupId) &&
+          isValidId(postId) &&
+          isValidPost(incoming()) &&
+          incoming().authorUid == existing().authorUid &&
+          incoming().ownerUid == existing().ownerUid &&
+          incoming().wallType == existing().wallType &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          isGroupMemberOrOwner(groupId) &&
+          (
+            isAdmin() ||
+            (
+              existing().authorUid == request.auth.uid &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'category', 'text', 'codeSnippet', 'location', 'updatedAt'
+              ])
+            ) ||
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt']) &&
+              (
+                (
+                  incoming().likesCount == existing().likesCount + 1 &&
+                  !exists(/databases/$(database)/documents/groups/$(groupId)/posts/$(postId)/reactions/$(request.auth.uid)) &&
+                  existsAfter(/databases/$(database)/documents/groups/$(groupId)/posts/$(postId)/reactions/$(request.auth.uid))
+                ) ||
+                (
+                  incoming().likesCount == existing().likesCount - 1 &&
+                  exists(/databases/$(database)/documents/groups/$(groupId)/posts/$(postId)/reactions/$(request.auth.uid)) &&
+                  !existsAfter(/databases/$(database)/documents/groups/$(groupId)/posts/$(postId)/reactions/$(request.auth.uid))
+                )
+              )
+            ) ||
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly(['commentsCount', 'updatedAt']) &&
+              (incoming().commentsCount == existing().commentsCount + 1 || incoming().commentsCount == existing().commentsCount - 1)
+            )
+          );
+        allow delete: if isVerifiedUser() &&
+          isValidId(groupId) &&
+          isValidId(postId) &&
+          (
+            existing().authorUid == request.auth.uid ||
+            get(/databases/$(database)/documents/groups/$(groupId)).data.ownerUid == request.auth.uid ||
+            isAdmin()
+          );
+
+        match /comments/{commentId} {
+          allow get: if isSignedIn() && isValidId(groupId) && isValidId(postId) && isValidId(commentId) && isGroupMemberOrOwner(groupId);
+          allow list: if isSignedIn() && isValidId(groupId) && isValidId(postId) && resource.data.postId == postId && isGroupMemberOrOwner(groupId);
+          allow create: if isVerifiedUser() &&
+            isValidId(groupId) &&
+            isValidId(postId) &&
+            isValidId(commentId) &&
+            isValidComment(incoming()) &&
+            incoming().postId == postId &&
+            incoming().authorUid == request.auth.uid &&
+            incoming().createdAt == request.time &&
+            exists(/databases/$(database)/documents/groups/$(groupId)/posts/$(postId)) &&
+            isGroupMemberOrOwner(groupId);
+          allow delete: if isVerifiedUser() &&
+            isValidId(groupId) &&
+            isValidId(postId) &&
+            isValidId(commentId) &&
+            (
+              existing().authorUid == request.auth.uid ||
+              get(/databases/$(database)/documents/groups/$(groupId)).data.ownerUid == request.auth.uid ||
+              isAdmin()
+            );
+        }
+
+        match /reactions/{userId} {
+          allow get: if isSignedIn() && isValidId(groupId) && isValidId(postId) && isValidId(userId) && isGroupMemberOrOwner(groupId);
+          allow list: if isSignedIn() && isValidId(groupId) && isValidId(postId) && resource.data.postId == postId && isGroupMemberOrOwner(groupId);
+          allow create, update: if isVerifiedUser() &&
+            isValidId(groupId) &&
+            isValidId(postId) &&
+            isValidId(userId) &&
+            isOwner(userId) &&
+            isValidReaction(incoming()) &&
+            incoming().postId == postId &&
+            incoming().userId == request.auth.uid &&
+            incoming().updatedAt == request.time &&
+            exists(/databases/$(database)/documents/groups/$(groupId)/posts/$(postId)) &&
+            isGroupMemberOrOwner(groupId);
+          allow delete: if isVerifiedUser() &&
+            isValidId(groupId) &&
+            isValidId(postId) &&
+            isValidId(userId) &&
+            (isOwner(userId) || isAdmin());
+        }
+      }
+    }
+
+    // =========================================================
+    // Direct Messages (Strict Participant Access)
+    // =========================================================
+    match /conversations/{conversationId} {
+      allow get: if isSignedIn() &&
+        isValidLongId(conversationId) &&
+        (
+          (resource == null && (conversationId.matches('^' + request.auth.uid + '_.*') || conversationId.matches('.*_' + request.auth.uid + '$'))) ||
+          (resource != null && (existing().participantA == request.auth.uid || existing().participantB == request.auth.uid))
+        );
+      allow list: if isSignedIn() &&
+        (resource.data.participantA == request.auth.uid || resource.data.participantB == request.auth.uid);
+      allow create: if isVerifiedUser() &&
+        isValidLongId(conversationId) &&
+        isValidConversation(incoming()) &&
+        conversationId == (incoming().participantA + '_' + incoming().participantB) &&
+        (incoming().participantA == request.auth.uid || incoming().participantB == request.auth.uid) &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidLongId(conversationId) &&
+        isValidConversation(incoming()) &&
+        incoming().participantA == existing().participantA &&
+        incoming().participantB == existing().participantB &&
+        (existing().participantA == request.auth.uid || existing().participantB == request.auth.uid) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'lastMessage', 'lastSenderUid', 'unreadByA', 'unreadByB', 'updatedAt'
+        ]);
+
+      match /messages/{messageId} {
+        allow get: if isSignedIn() &&
+          isValidLongId(conversationId) &&
+          isValidId(messageId) &&
+          exists(/databases/$(database)/documents/conversations/$(conversationId)) &&
+          (
+            get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantA == request.auth.uid ||
+            get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantB == request.auth.uid
+          );
+        allow list: if isSignedIn() &&
+          isValidLongId(conversationId) &&
+          resource.data.conversationId == conversationId &&
+          exists(/databases/$(database)/documents/conversations/$(conversationId)) &&
+          (
+            get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantA == request.auth.uid ||
+            get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantB == request.auth.uid
+          );
+        allow create: if isVerifiedUser() &&
+          isValidLongId(conversationId) &&
+          isValidId(messageId) &&
+          isValidMessage(incoming()) &&
+          incoming().conversationId == conversationId &&
+          incoming().fromUid == request.auth.uid &&
+          incoming().viewed == false &&
+          incoming().createdAt == request.time &&
+          (
+            getAfter(/databases/$(database)/documents/conversations/$(conversationId)).data.participantA == request.auth.uid ||
+            getAfter(/databases/$(database)/documents/conversations/$(conversationId)).data.participantB == request.auth.uid
+          );
+        allow update: if isVerifiedUser() &&
+          isValidLongId(conversationId) &&
+          isValidId(messageId) &&
+          isValidMessage(incoming()) &&
+          incoming().conversationId == existing().conversationId &&
+          incoming().fromUid == existing().fromUid &&
+          incoming().toUid == existing().toUid &&
+          incoming().text == existing().text &&
+          incoming().createdAt == existing().createdAt &&
+          existing().toUid == request.auth.uid &&
+          incoming().viewed == true &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['viewed']);
+      }
+    }
+
+    // =========================================================
+    // Training Environments, Lessons & Enrollments
+    // =========================================================
+    match /trainingEnvironments/{envId} {
+      allow get: if isSignedIn() &&
+        isValidId(envId) &&
+        (
+          resource == null ||
+          existing().visibility == 'published' ||
+          existing().instructorUid == request.auth.uid ||
+          isAdmin()
+        );
+      allow list: if isSignedIn() &&
+        (
+          resource.data.visibility == 'published' ||
+          resource.data.instructorUid == request.auth.uid ||
+          isAdmin()
+        );
+      allow create: if isVerifiedUser() &&
+        isValidId(envId) &&
+        isValidTrainingEnv(incoming()) &&
+        incoming().instructorUid == request.auth.uid &&
+        incoming().lessonsCount == 0 &&
+        incoming().studentsCount == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid));
+      allow update: if isVerifiedUser() &&
+        isValidId(envId) &&
+        isValidTrainingEnv(incoming()) &&
+        incoming().instructorUid == existing().instructorUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            existing().instructorUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'summary', 'category', 'difficulty', 'coverUrl', 'estimatedMinutes', 'visibility', 'updatedAt'
+            ])
+          ) ||
+          (
+            (existing().instructorUid == request.auth.uid || isAdmin()) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['lessonsCount', 'updatedAt']) &&
+            (
+              incoming().lessonsCount == existing().lessonsCount + 1 ||
+              (existing().lessonsCount > 0 && incoming().lessonsCount == existing().lessonsCount - 1)
+            )
+          ) ||
+          (
+            (existing().visibility == 'published' || existing().instructorUid == request.auth.uid) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['studentsCount', 'updatedAt']) &&
+            incoming().studentsCount == existing().studentsCount + 1 &&
+            !exists(/databases/$(database)/documents/trainingEnvironments/$(envId)/enrollments/$(request.auth.uid)) &&
+            existsAfter(/databases/$(database)/documents/trainingEnvironments/$(envId)/enrollments/$(request.auth.uid))
+          )
+        );
+      allow delete: if isVerifiedUser() &&
+        isValidId(envId) &&
+        (existing().instructorUid == request.auth.uid || isAdmin());
+
+      match /lessons/{lessonId} {
+        allow get: if isSignedIn() &&
+          isValidId(envId) &&
+          isValidId(lessonId) &&
+          exists(/databases/$(database)/documents/trainingEnvironments/$(envId)) &&
+          (
+            get(/databases/$(database)/documents/trainingEnvironments/$(envId)).data.visibility == 'published' ||
+            get(/databases/$(database)/documents/trainingEnvironments/$(envId)).data.instructorUid == request.auth.uid ||
+            isAdmin()
+          );
+        allow list: if isSignedIn() &&
+          isValidId(envId) &&
+          resource.data.envId == envId &&
+          exists(/databases/$(database)/documents/trainingEnvironments/$(envId)) &&
+          (
+            get(/databases/$(database)/documents/trainingEnvironments/$(envId)).data.visibility == 'published' ||
+            get(/databases/$(database)/documents/trainingEnvironments/$(envId)).data.instructorUid == request.auth.uid ||
+            isAdmin()
+          );
+        allow create: if isVerifiedUser() &&
+          isValidId(envId) &&
+          isValidId(lessonId) &&
+          isValidTrainingLesson(incoming()) &&
+          incoming().envId == envId &&
+          incoming().instructorUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/trainingEnvironments/$(envId)) &&
+          (get(/databases/$(database)/documents/trainingEnvironments/$(envId)).data.instructorUid == request.auth.uid || isAdmin());
+        allow update: if isVerifiedUser() &&
+          isValidId(envId) &&
+          isValidId(lessonId) &&
+          isValidTrainingLesson(incoming()) &&
+          incoming().envId == existing().envId &&
+          incoming().instructorUid == existing().instructorUid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (existing().instructorUid == request.auth.uid || isAdmin()) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'orderIndex', 'moduleName', 'title', 'lessonType', 'content', 'codeLab',
+            'resourceUrl', 'imageUrl', 'challengePrompt', 'challengeAnswer', 'xpReward', 'updatedAt'
+          ]);
+        allow delete: if isVerifiedUser() &&
+          isValidId(envId) &&
+          isValidId(lessonId) &&
+          (existing().instructorUid == request.auth.uid || isAdmin());
+      }
+
+      match /enrollments/{userId} {
+        allow get: if isSignedIn() &&
+          isValidId(envId) &&
+          isValidId(userId) &&
+          (
+            resource == null ||
+            isOwner(userId) ||
+            (exists(/databases/$(database)/documents/trainingEnvironments/$(envId)) && get(/databases/$(database)/documents/trainingEnvironments/$(envId)).data.instructorUid == request.auth.uid) ||
+            isAdmin()
+          );
+        allow list: if isSignedIn() &&
+          isValidId(envId) &&
+          (
+            resource.data.uid == request.auth.uid ||
+            (exists(/databases/$(database)/documents/trainingEnvironments/$(envId)) && get(/databases/$(database)/documents/trainingEnvironments/$(envId)).data.instructorUid == request.auth.uid) ||
+            isAdmin()
+          );
+        allow create: if isVerifiedUser() &&
+          isValidId(envId) &&
+          isValidId(userId) &&
+          isOwner(userId) &&
+          isValidTrainingEnrollment(incoming()) &&
+          incoming().envId == envId &&
+          incoming().uid == request.auth.uid &&
+          incoming().completedCount == 0 &&
+          incoming().progressPct == 0 &&
+          incoming().isCompleted == false &&
+          incoming().enrolledAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/trainingEnvironments/$(envId)) &&
+          (
+            get(/databases/$(database)/documents/trainingEnvironments/$(envId)).data.visibility == 'published' ||
+            get(/databases/$(database)/documents/trainingEnvironments/$(envId)).data.instructorUid == request.auth.uid
+          );
+        allow update: if isVerifiedUser() &&
+          isValidId(envId) &&
+          isValidId(userId) &&
+          isOwner(userId) &&
+          isValidTrainingEnrollment(incoming()) &&
+          incoming().envId == existing().envId &&
+          incoming().uid == existing().uid &&
+          incoming().enrolledAt == existing().enrolledAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'completedLessonIds', 'completedCount', 'progressPct', 'isCompleted', 'updatedAt'
+          ]);
+      }
+    }
+  }
+}

@@ -1,0 +1,542 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public profile of an ethical hacker, pentester, or developer on Solvex Cybersecurity (no PII).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "username": { "type": "string", "minLength": 3, "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "usernameLower": { "type": "string", "minLength": 3, "maxLength": 32, "pattern": "^[a-z0-9_\\-]+$" },
+        "firstName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "lastName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "fullname": { "type": "string", "minLength": 1, "maxLength": 125 },
+        "specialty": { "type": "string", "minLength": 0, "maxLength": 100 },
+        "gender": { "type": "string", "enum": ["male", "female", "other"] },
+        "bio": { "type": "string", "minLength": 0, "maxLength": 600 },
+        "avatarUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "coverUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "xp": { "type": "number" },
+        "lastActivity": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "username",
+        "usernameLower",
+        "firstName",
+        "lastName",
+        "fullname",
+        "specialty",
+        "gender",
+        "bio",
+        "avatarUrl",
+        "coverUrl",
+        "visibility",
+        "lastActivity",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "XpEvent": {
+      "title": "XpEvent",
+      "description": "Immutable XP and military rank merit award event for a user.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "action": {
+          "type": "string",
+          "enum": ["post", "comment", "friend", "course_create", "lesson_create", "lesson_complete", "course_complete", "admin_award"]
+        },
+        "points": { "type": "number" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "refId": { "type": "string", "minLength": 1, "maxLength": 260, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "action", "points", "label", "refId", "createdAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated PII document for user email and birthdate.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 180 },
+        "birthdate": { "type": "string", "minLength": 0, "maxLength": 20 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "birthdate", "createdAt", "updatedAt"]
+    },
+    "UsernameClaim": {
+      "title": "UsernameClaim",
+      "description": "Unique handle reservation mapping lowercase username to uid.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "usernameLower": { "type": "string", "minLength": 3, "maxLength": 32, "pattern": "^[a-z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "usernameLower", "createdAt"]
+    },
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Explicit administrative privilege marker document.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 180 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Public site configuration (non-PII).",
+      "type": "object",
+      "properties": {
+        "siteName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "language": { "type": "string", "enum": ["pt-BR"] },
+        "siteVersion": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["siteName", "language", "siteVersion", "updatedAt"]
+    },
+    "SiteAdminConfig": {
+      "title": "SiteAdminConfig",
+      "description": "Admin-only site settings including administrative contact email.",
+      "type": "object",
+      "properties": {
+        "ownerEmail": { "type": "string", "minLength": 3, "maxLength": 180 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerEmail", "updatedAt"]
+    },
+    "WallPost": {
+      "title": "WallPost",
+      "description": "Technical wall post, code snippet, or evidence entry.",
+      "type": "object",
+      "properties": {
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "wallType": { "type": "string", "enum": ["user", "group"] },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Geral",
+            "Pentest Web",
+            "AppSec & Código",
+            "Red Team",
+            "Blue Team & Defesa",
+            "CTF & Write-up",
+            "Bug Bounty"
+          ]
+        },
+        "text": { "type": "string", "minLength": 0, "maxLength": 5000 },
+        "codeSnippet": { "type": "string", "minLength": 0, "maxLength": 10000 },
+        "location": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "imageUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "taggedUids": { "type": "array" },
+        "access": { "type": "number", "enum": [2, 3] },
+        "likesCount": { "type": "number" },
+        "commentsCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "authorUid",
+        "ownerUid",
+        "wallType",
+        "category",
+        "text",
+        "codeSnippet",
+        "location",
+        "imageUrl",
+        "taggedUids",
+        "access",
+        "likesCount",
+        "commentsCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PostComment": {
+      "title": "PostComment",
+      "description": "Comment on a technical post.",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "text": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["postId", "authorUid", "text", "createdAt"]
+    },
+    "PostReaction": {
+      "title": "PostReaction",
+      "description": "User reaction on a technical post.",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "subtype": { "type": "string", "enum": ["like", "love", "haha", "wow", "sad", "angry"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["postId", "userId", "subtype", "updatedAt"]
+    },
+    "FriendRequest": {
+      "title": "FriendRequest",
+      "description": "Connection request between two members.",
+      "type": "object",
+      "properties": {
+        "fromUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "toUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "status": { "type": "string", "enum": ["pending", "accepted", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fromUid", "toUid", "status", "createdAt", "updatedAt"]
+    },
+    "FriendEdge": {
+      "title": "FriendEdge",
+      "description": "Accepted connection subcollection document under a user.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "visibility", "createdAt"]
+    },
+    "Group": {
+      "title": "Group",
+      "description": "Private invite-only technical security community.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "description": { "type": "string", "minLength": 0, "maxLength": 1000 },
+        "privacy": { "type": "number", "enum": [2, 3] },
+        "coverUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "membersCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "title", "description", "privacy", "coverUrl", "membersCount", "createdAt", "updatedAt"]
+    },
+    "GroupMember": {
+      "title": "GroupMember",
+      "description": "Membership record inside a private technical community.",
+      "type": "object",
+      "properties": {
+        "groupId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["owner", "member"] },
+        "joinedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["groupId", "uid", "role", "joinedAt"]
+    },
+    "GroupInvite": {
+      "title": "GroupInvite",
+      "description": "Invitation record inside a group granting invitee access to accept.",
+      "type": "object",
+      "properties": {
+        "groupId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "invitedUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "invitedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["groupId", "invitedUid", "invitedByUid", "createdAt"]
+    },
+    "UserGroupInvite": {
+      "title": "UserGroupInvite",
+      "description": "User-scoped invitation pointer for listing pending community invites.",
+      "type": "object",
+      "properties": {
+        "groupId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "groupTitle": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "invitedUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "invitedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["groupId", "groupTitle", "invitedUid", "invitedByUid", "createdAt"]
+    },
+    "UserGroupMembership": {
+      "title": "UserGroupMembership",
+      "description": "User-scoped membership index pointer for private communities.",
+      "type": "object",
+      "properties": {
+        "groupId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["owner", "member"] },
+        "joinedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["groupId", "uid", "role", "joinedAt"]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "Direct message thread metadata between two members.",
+      "type": "object",
+      "properties": {
+        "participantA": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "participantB": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "lastMessage": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "lastSenderUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "unreadByA": { "type": "number" },
+        "unreadByB": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["participantA", "participantB", "lastMessage", "lastSenderUid", "unreadByA", "unreadByB", "updatedAt"]
+    },
+    "DirectMessage": {
+      "title": "DirectMessage",
+      "description": "Individual direct message inside a conversation.",
+      "type": "object",
+      "properties": {
+        "conversationId": { "type": "string", "minLength": 1, "maxLength": 260, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fromUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "toUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "text": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "viewed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["conversationId", "fromUid", "toUid", "text", "viewed", "createdAt"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "User activity notification.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": {
+          "type": "string",
+          "enum": ["like:post", "comments:post", "friend:request", "friend:accept", "wall:post:group", "group:invite", "training:enroll"]
+        },
+        "subjectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "text": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "url": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "viewed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "actorUid", "type", "subjectId", "text", "url", "viewed", "createdAt"]
+    },
+    "TrainingEnvironment": {
+      "title": "TrainingEnvironment",
+      "description": "Cybersecurity training course / interactive lab created by an instructor.",
+      "type": "object",
+      "properties": {
+        "instructorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "summary": { "type": "string", "minLength": 0, "maxLength": 1000 },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Pentest Web",
+            "AppSec & Código",
+            "Red Team",
+            "Blue Team & Defesa",
+            "CTF & Write-up",
+            "Bug Bounty",
+            "Engenharia Reversa",
+            "Redes & Infra"
+          ]
+        },
+        "difficulty": { "type": "string", "enum": ["Iniciante", "Intermediário", "Avançado", "Especialista"] },
+        "coverUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "estimatedMinutes": { "type": "number" },
+        "visibility": { "type": "string", "enum": ["published", "draft"] },
+        "lessonsCount": { "type": "number" },
+        "studentsCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "instructorUid",
+        "title",
+        "summary",
+        "category",
+        "difficulty",
+        "coverUrl",
+        "estimatedMinutes",
+        "visibility",
+        "lessonsCount",
+        "studentsCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TrainingLesson": {
+      "title": "TrainingLesson",
+      "description": "Lesson or practical lab step inside a training environment.",
+      "type": "object",
+      "properties": {
+        "envId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "instructorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderIndex": { "type": "number" },
+        "moduleName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "lessonType": { "type": "string", "enum": ["theory", "lab", "ctf", "quiz"] },
+        "content": { "type": "string", "minLength": 1, "maxLength": 12000 },
+        "codeLab": { "type": "string", "minLength": 0, "maxLength": 10000 },
+        "resourceUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "imageUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "challengePrompt": { "type": "string", "minLength": 0, "maxLength": 1000 },
+        "challengeAnswer": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "xpReward": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "envId",
+        "instructorUid",
+        "orderIndex",
+        "moduleName",
+        "title",
+        "lessonType",
+        "content",
+        "codeLab",
+        "resourceUrl",
+        "imageUrl",
+        "challengePrompt",
+        "challengeAnswer",
+        "xpReward",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TrainingEnrollment": {
+      "title": "TrainingEnrollment",
+      "description": "Student enrollment and lesson completion progress in a training environment.",
+      "type": "object",
+      "properties": {
+        "envId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "completedLessonIds": { "type": "array" },
+        "completedCount": { "type": "number" },
+        "progressPct": { "type": "number" },
+        "isCompleted": { "type": "boolean" },
+        "enrolledAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "envId",
+        "uid",
+        "completedLessonIds",
+        "completedCount",
+        "progressPct",
+        "isCompleted",
+        "enrolledAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "Public user profiles (no PII)."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": "UserPrivateInfo",
+      "description": "Isolated PII document per user."
+    },
+    "/users/{userId}/friends/{friendUid}": {
+      "schema": "FriendEdge",
+      "description": "Accepted friendships subcollection."
+    },
+    "/users/{userId}/notifications/{notifId}": {
+      "schema": "Notification",
+      "description": "Private notifications subcollection per user."
+    },
+    "/users/{userId}/xpEvents/{eventId}": {
+      "schema": "XpEvent",
+      "description": "Immutable XP merit audit log per user."
+    },
+    "/users/{userId}/groupMemberships/{groupId}": {
+      "schema": "UserGroupMembership",
+      "description": "User-scoped index of private community memberships."
+    },
+    "/users/{userId}/groupInvites/{groupId}": {
+      "schema": "UserGroupInvite",
+      "description": "User-scoped index of pending community invitations."
+    },
+    "/usernames/{usernameLower}": {
+      "schema": "UsernameClaim",
+      "description": "Unique lowercase handle registry."
+    },
+    "/admins/{userId}": {
+      "schema": "AdminMarker",
+      "description": "Admin role assignment documents."
+    },
+    "/siteSettings/{settingId}": {
+      "schema": "SiteSettings",
+      "description": "Public site branding settings."
+    },
+    "/siteAdminConfig/{configId}": {
+      "schema": "SiteAdminConfig",
+      "description": "Admin-only site settings."
+    },
+    "/posts/{postId}": {
+      "schema": "WallPost",
+      "description": "Technical wall posts."
+    },
+    "/posts/{postId}/comments/{commentId}": {
+      "schema": "PostComment",
+      "description": "Comments belonging to a wall post."
+    },
+    "/posts/{postId}/reactions/{userId}": {
+      "schema": "PostReaction",
+      "description": "Reactions keyed by userId on a wall post."
+    },
+    "/friendRequests/{requestId}": {
+      "schema": "FriendRequest",
+      "description": "Pending and resolved connection requests."
+    },
+    "/groups/{groupId}": {
+      "schema": "Group",
+      "description": "Private invite-only technical security communities."
+    },
+    "/groups/{groupId}/members/{userId}": {
+      "schema": "GroupMember",
+      "description": "Community membership records."
+    },
+    "/groups/{groupId}/invites/{userId}": {
+      "schema": "GroupInvite",
+      "description": "Community invitations keyed by invitedUid."
+    },
+    "/groups/{groupId}/posts/{postId}": {
+      "schema": "WallPost",
+      "description": "Private posts scoped strictly to group members."
+    },
+    "/groups/{groupId}/posts/{postId}/comments/{commentId}": {
+      "schema": "PostComment",
+      "description": "Comments on private group posts."
+    },
+    "/groups/{groupId}/posts/{postId}/reactions/{userId}": {
+      "schema": "PostReaction",
+      "description": "Reactions on private group posts."
+    },
+    "/conversations/{conversationId}": {
+      "schema": "Conversation",
+      "description": "Direct message thread metadata."
+    },
+    "/conversations/{conversationId}/messages/{messageId}": {
+      "schema": "DirectMessage",
+      "description": "Direct messages inside a conversation."
+    },
+    "/trainingEnvironments/{envId}": {
+      "schema": "TrainingEnvironment",
+      "description": "Cybersecurity training environments and courses."
+    },
+    "/trainingEnvironments/{envId}/lessons/{lessonId}": {
+      "schema": "TrainingLesson",
+      "description": "Lessons and interactive labs inside a training environment."
+    },
+    "/trainingEnvironments/{envId}/enrollments/{userId}": {
+      "schema": "TrainingEnrollment",
+      "description": "Student enrollments and lesson completion tracking."
+    }
+  }
+}

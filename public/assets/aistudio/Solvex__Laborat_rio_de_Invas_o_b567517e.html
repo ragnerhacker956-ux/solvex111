@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Solvex: Laboratório de Invasão</title>
+<meta name="claude:search" content="Laboratório simulado de cibersegurança com um terminal ao estilo Kali Linux. Doze missões sequenciais e bloqueadas uma a uma, cada uma com um objetivo de aprendizagem, cobrindo phishing, força bruta, SQL injection, IDOR, XSS, quebra de hash, escalada de privilégios, análise de registos, firewall e permissões. Inclui uma aba de Guia com a explicação de cada técnica.">
+<style>
+:root{box-sizing:border-box;--bg:#f3f4f7;--p:#fff;--t:#161a22;--m:#5d6677;--l:#d8dce4;--r:#d32020;--ok:#1a8a4a;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0a0d12;--p:#12161f;--t:#eef0f4;--m:#9aa3b2;--l:#262c38}}
+:root[data-theme=dark]{--bg:#0a0d12;--p:#12161f;--t:#eef0f4;--m:#9aa3b2;--l:#262c38}
+*{box-sizing:inherit}body{margin:0;background:var(--bg);color:var(--t);font:15px/1.5 system-ui,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:14px 18px;border-bottom:2px solid var(--r);background:var(--p);position:sticky;top:0;z-index:2}
+h1{font-size:18px;margin:0}
+#bar{height:6px;background:var(--l);border-radius:3px;overflow:hidden;width:160px}
+#bar i{display:block;height:100%;background:var(--r);transition:width .5s ease}
+nav{display:flex;gap:4px;padding:10px 18px 0;background:var(--bg)}
+nav button{background:none;border:0;border-bottom:3px solid transparent;color:var(--m);padding:8px 10px;font-weight:600;font-size:14px}
+nav button.on{color:var(--t);border-color:var(--r)}
+.view{display:none;padding:14px 18px 32px}
+.view.on{display:block}
+#catalogo{display:grid;grid-template-columns:320px 1fr;gap:16px;align-items:start}
+@media(max-width:760px){#catalogo{grid-template-columns:1fr}}
+.cat h2{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--m);margin:14px 0 6px}
+.cat:first-child h2{margin-top:0}
+button.mission{font:inherit;cursor:pointer;color:var(--t);background:var(--p);border:1px solid var(--l);border-radius:6px;padding:9px 12px;display:block;width:100%;text-align:left;margin-bottom:6px}
+button.mission.on{border-color:var(--r);border-left-width:5px}
+button.mission:disabled{opacity:.45;cursor:not-allowed}
+button.mission .ck{color:var(--ok);margin-right:4px}
+#brief{background:var(--p);border:1px solid var(--l);border-radius:8px;padding:14px}
+#licao{background:var(--p);border:1px solid var(--l);border-radius:8px;padding:16px 18px}
+#licao h3{margin:0 0 4px}
+#licao .eyebrow{color:var(--r);font-size:12px;font-weight:700;margin:0 0 4px}
+#licao ol{margin:10px 0 0;padding-left:20px}
+#licao li{margin-bottom:6px}
+#licao button{font:inherit;cursor:pointer;background:var(--r);color:#fff;border:0;border-radius:6px;padding:10px 14px;margin-top:14px}
+#brief .obj{border-left:3px solid var(--r);padding-left:10px;color:var(--m);font-size:13px;margin:0 0 10px}
+#brief button{font:inherit;cursor:pointer;color:var(--t);background:var(--bg);border:1px solid var(--l);border-radius:6px;padding:8px 12px;margin-top:8px;margin-right:6px}
+#brief button.next{background:var(--r);color:#fff;border-color:var(--r)}
+.term{background:#05070a;color:#d7dde8;border-radius:10px;font:13px/1.55 ui-monospace,Consolas,monospace;display:flex;flex-direction:column;height:60vh;min-height:340px;min-width:0;margin-top:12px;box-shadow:0 10px 30px rgba(0,0,0,.35);transition:box-shadow .5s ease}
+.term.win{animation:winglow 1.1s ease}
+.termbar{display:flex;align-items:center;gap:6px;padding:9px 12px;border-bottom:1px solid #1b222d}
+.termbar .dot{width:10px;height:10px;border-radius:50%}
+.termbar .dot.r{background:#ff5f57}.termbar .dot.y{background:#febc2e}.termbar .dot.g{background:#28c840}
+.termbar .ttl{margin-left:8px;color:#5d6677;font-size:12px;font-family:system-ui,sans-serif}
+#out{flex:1;overflow:auto;padding:12px;margin:0;white-space:pre-wrap;word-break:break-word}
+.line{display:flex;gap:8px;padding:10px 12px;border-top:1px solid #222a36}
+.line span{color:#ff5a5a;white-space:nowrap}
+input{flex:1;min-width:0;background:none;border:0;color:inherit;font:inherit;outline:none}
+#licao,#pratica{animation:fadein .35s ease}
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@keyframes winglow{0%{box-shadow:0 10px 30px rgba(0,0,0,.35)}35%{box-shadow:0 0 0 3px rgba(26,138,74,.55),0 10px 30px rgba(0,0,0,.35)}100%{box-shadow:0 10px 30px rgba(0,0,0,.35)}}
+@media(prefers-reduced-motion:reduce){#licao,#pratica{animation:none}.term.win{animation:none}#bar i{transition:none}}
+#guia article{background:var(--p);border:1px solid var(--l);border-radius:8px;padding:16px 18px;margin-bottom:14px;max-width:760px}
+#guia article.hl{border-color:var(--r)}
+#guia h3{margin:0 0 6px}
+#guia ol{margin:8px 0 0;padding-left:20px}
+#guia li{margin-bottom:6px}
+code{background:var(--l);padding:1px 5px;border-radius:4px;font-size:13px}
+</style>
+</head>
+<body>
+<header><h1>Solvex: Laboratório de Invasão</h1><div style="display:flex;align-items:center;gap:10px"><span id="xp"></span><span id="bar"><i id="barFill" style="width:0%"></i></span><button id="reset" style="cursor:pointer;background:var(--bg);border:1px solid var(--l);border-radius:6px;padding:7px 11px;color:var(--t);font:inherit">Recomeçar</button></div></header>
+<nav><button id="tabM" class="on">Missões</button><button id="tabG">Guia de ataque</button></nav>
+
+<section id="viewM" class="view on">
+<div id="catalogo">
+<div id="list"></div>
+<div>
+<div id="licao"></div>
+<div id="pratica" style="display:none">
+<div id="brief"></div>
+<div class="term" id="termBox"><div class="termbar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="ttl">aluno@kali: ~</span></div><pre id="out" aria-live="polite"></pre><label class="line"><span>aluno@kali:~$</span><input id="in" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Comando"></label></div>
+</div>
+</div>
+</div>
+</section>
+
+<section id="viewG" class="view"><div id="guia"></div></section>
+
+<script>
+const CAT=[
+ {nome:'Reconhecimento',   ids:[0,1]},
+ {nome:'Engenharia social',ids:[2]},
+ {nome:'Exploração',       ids:[3,4,5,6]},
+ {nome:'Pós-exploração',   ids:[7,8]},
+ {nome:'Deteção e defesa', ids:[9,10,11]}
+];
+const M=[
+{n:'Descobrir o seu posto', guia:'recon',
+ obj:'Saber identificar a sua posição na rede antes de atacar seja o que for.',
+ d:'Descubra o endereço IP da sua máquina de treino.', h:'Experimente ifconfig ou ip a.',
+ accept:['10.10.20.15'],
+ c:{'ifconfig':'eth0: inet 10.10.20.15  netmask 255.255.255.0','ip a':'2: eth0: inet 10.10.20.15/24'}},
+
+{n:'Mapear o alvo', guia:'scan',
+ obj:'Aprender a descobrir que serviços um sistema expõe, com o Nmap.',
+ d:'No servidor de treino 10.10.30.5, que porta serve páginas web?', h:'nmap -sV 10.10.30.5',
+ accept:['80'],
+ c:{'nmap 10.10.30.5':'PORT     STATE SERVICE\n22/tcp   open  ssh\n80/tcp   open  http\n3306/tcp open  mysql',
+    'nmap -sv 10.10.30.5':'PORT     STATE SERVICE VERSION\n22/tcp   open  ssh    OpenSSH 8.9\n80/tcp   open  http   Apache httpd 2.4\n3306/tcp open  mysql  MySQL 8.0'}},
+
+{n:'Reconhecer um phishing', guia:'phishing',
+ obj:'Aprender a identificar um e-mail de engenharia social antes de clicar em qualquer link.',
+ d:'Recebeu este e-mail: "Assunto: Ação urgente — a sua conta Solvex será bloqueada. Confirme a senha em solvex-suporte-ao.com/login nas próximas 2 horas." Escreva responder phishing ou responder legitimo.',
+ h:'O domínio solvex-suporte-ao.com não é o domínio oficial da empresa, e a urgência artificial é uma técnica clássica de phishing.',
+ accept:['phishing'],
+ c:{'cat email.txt':'Assunto: Ação urgente - a sua conta Solvex será bloqueada.\nConfirme a senha em solvex-suporte-ao.com/login nas próximas 2 horas.'}},
+
+{n:'Força bruta de login', guia:'bruteforce',
+ obj:'Perceber o risco de senhas fracas e logins sem limite de tentativas.',
+ d:'Use uma wordlist para tentar adivinhar a senha da conta admin do alvo por SSH. Qual senha foi encontrada?',
+ h:'hydra -l admin -P wordlist.txt 10.10.30.5 ssh',
+ accept:['admin123'],
+ c:{'hydra -l admin -P wordlist.txt 10.10.30.5 ssh':'Tentando senhas da wordlist...\n[22][ssh] host: 10.10.30.5   login: admin   password: admin123'}},
+
+{n:'Contornar um login (SQL injection)', guia:'sqli',
+ obj:'Perceber como uma consulta à base de dados mal construída permite entrar sem senha.',
+ d:'O formulário de /login do alvo não filtra o campo utilizador. No comando responder, escreva o que poria nesse campo para tornar a verificação sempre verdadeira.',
+ h:'Uma aspa fecha o texto esperado; "or 1=1" torna a condição sempre verdadeira; "--" comenta o resto da linha.',
+ accept:["'or1=1--","'or'1'='1","'or'1'='1'--","'or1=1#"],
+ c:{'curl 10.10.30.5/login':'Formulário espera: utilizador e senha\nConsulta do servidor: SELECT * FROM users WHERE user=(utilizador) AND pass=(senha)'}},
+
+{n:'Aceder a dados de outro utilizador (IDOR)', guia:'idor',
+ obj:'Perceber como um controlo de acesso quebrado expõe dados que não lhe pertencem.',
+ d:'O seu perfil é visto em /perfil?id=7. Mude esse número e descubra o id do administrador.',
+ h:'Teste outros números pequenos no parâmetro id, como 1, 2 ou 3.',
+ accept:['1'],
+ c:{'curl 10.10.30.5/perfil?id=7':'Perfil de: você (id 7)',
+    'curl 10.10.30.5/perfil?id=1':'Perfil de: admin (id 1) - email: admin@solvex.ao - cartão: termina em 4471'}},
+
+{n:'Encontrar um XSS', guia:'xss',
+ obj:'Perceber como um campo sem filtragem pode executar código no navegador de outra pessoa.',
+ d:'O campo de busca da loja de treino reflete o que se escreve, sem filtrar. No comando responder, escreva um script simples que prove a falha abrindo um alerta.',
+ h:'O teste clássico é uma tag de script com alert(1) lá dentro.',
+ accept:['<script>alert(1)<'+'/script>'],
+ c:{"curl '10.10.30.5/busca?q=teste'":'<div>Resultados para: teste</div>'}},
+
+{n:'Quebrar uma hash', guia:'hash',
+ obj:'Perceber porque senhas comuns são quebradas em segundos, mesmo "encriptadas".',
+ d:'Capturou a hash MD5 de uma senha fraca: 25d55ad283aa400af464c76d713c07ad. Qual é a senha em texto simples?',
+ h:'hashcat ou john com a wordlist rockyou.txt revelam senhas fracas rapidamente.',
+ accept:['12345678'],
+ c:{'cat hash.txt':'25d55ad283aa400af464c76d713c07ad',
+    'hashcat hash.txt':'Carregando wordlist rockyou.txt...\n25d55ad283aa400af464c76d713c07ad:12345678',
+    'john hash.txt':'Carregando wordlist rockyou.txt...\n25d55ad283aa400af464c76d713c07ad:12345678'}},
+
+{n:'Escalar privilégios', guia:'privesc',
+ obj:'Perceber como um utilizador comum chega a root através de más configurações.',
+ d:'Está autenticado como um utilizador comum. Que comando este utilizador pode executar como root sem senha?',
+ h:'sudo -l lista o que o utilizador atual pode executar como outro.',
+ accept:['/usr/bin/backup.sh'],
+ c:{'whoami':'aluno','sudo -l':'User aluno may run the following commands:\n    (root) NOPASSWD: /usr/bin/backup.sh'}},
+
+{n:'Detetar o ataque nos registos', guia:'logs',
+ obj:'Perceber como a deteção depende de ler o que os sistemas já registam.',
+ d:'Há tentativas de login falhadas nos registos do servidor. De que IP vêm?', h:'grep failed auth.log',
+ accept:['10.10.30.99'],
+ c:{'ls':'auth.log',
+    'cat auth.log':'10:01 Accepted password for ana from 10.10.20.11\n10:02 Failed password for root from 10.10.30.99\n10:02 Failed password for root from 10.10.30.99\n10:03 Failed password for admin from 10.10.30.99',
+    'grep failed auth.log':'10:02 Failed password for root from 10.10.30.99\n10:02 Failed password for root from 10.10.30.99\n10:03 Failed password for admin from 10.10.30.99'}},
+
+{n:'Bloquear o atacante', guia:'firewall',
+ obj:'Aplicar a primeira resposta defensiva depois de identificar uma origem maliciosa.',
+ d:'Identificou o IP 10.10.30.99 como a origem do ataque. Bloqueie-o na firewall.',
+ h:'ufw deny from 10.10.30.99',
+ win:{cmd:'ufw deny from 10.10.30.99', out:'Regra adicionada: deny from 10.10.30.99'},
+ c:{'ufw status':'Status: active\nNenhuma regra para 10.10.30.99 ainda'}},
+
+{n:'Proteger um ficheiro', guia:'perms',
+ obj:'Aprender a corrigir permissões que expõem segredos a todos os utilizadores.',
+ d:'O ficheiro chave.pem pode ser lido por qualquer pessoa no sistema. Corrija as permissões para que só o dono possa ler e escrever.',
+ h:'Veja as permissões atuais com ls -l; chmod aceita um código de três algarismos.',
+ win:{cmd:'chmod 600 chave.pem', out:'Permissões agora: -rw------- 1 aluno aluno 1679 chave.pem'},
+ c:{'ls':'chave.pem','ls -l':'-rw-r--r-- 1 aluno aluno 1679 chave.pem'}}
+];
+const G={
+recon:    {t:'Reconhecimento', p:'Antes de atacar qualquer coisa, o pentester mapeia o que existe: endereços, serviços, versões. Sem isto, qualquer ataque é às cegas.',
+  li:['Confirme o seu próprio endereço com ip a ou ifconfig.','Identifique a rede e o intervalo de endereços do alvo.','Registe tudo, é a base do relatório final.']},
+scan:     {t:'Varrimento de portas', p:'Um varrimento (port scan) revela que serviços um sistema expõe. A ferramenta de referência é o Nmap.',
+  li:['O comando nmap seguido do endereço do alvo lista as portas abertas.','Acrescentar -sV tenta identificar a versão de cada serviço.','Cada serviço antigo ou mal configurado é uma pista para o próximo passo.']},
+phishing: {t:'Phishing e engenharia social', p:'A técnica mais usada não ataca sistemas, ataca pessoas: um e-mail ou mensagem que engana alguém a entregar uma senha ou clicar num link malicioso.',
+  li:['Verifique sempre o domínio real do remetente, não só o nome que aparece.','Desconfie de urgência artificial ("conta bloqueada em 2 horas").','A defesa mais eficaz é formação contínua das pessoas, não só filtros técnicos.']},
+bruteforce:{t:'Força bruta', p:'Consiste em testar muitas senhas possíveis, uma a seguir à outra, até acertar. Funciona sobretudo contra senhas curtas ou comuns.',
+  li:['Ferramentas como Hydra automatizam milhares de tentativas por minuto.','Um login sem limite de tentativas é o que torna este ataque viável.','A defesa é limitar tentativas, usar autenticação multifator e bloquear IPs suspeitos.']},
+sqli:     {t:'SQL injection', p:'Acontece quando a aplicação cola o texto escrito pelo utilizador diretamente numa consulta à base de dados, sem o tratar como simples texto.',
+  li:["Teste um apóstrofo isolado num campo de formulário; um erro de SQL devolvido confirma a falha.","Uma condição sempre verdadeira, como or 1=1, pode contornar um login mal protegido.","A defesa correta é usar consultas parametrizadas (prepared statements), nunca concatenar texto."]},
+idor:     {t:'Controlo de acesso quebrado (IDOR)', p:'Ocorre quando a aplicação mostra dados de outro utilizador só porque se mudou um número ou identificador na pedido, sem verificar se quem pede tem permissão.',
+  li:['Teste sempre trocar ids, nomes de utilizador ou números de pedido na URL.','Se os dados de outra pessoa aparecerem, o controlo de acesso está quebrado.','A defesa é verificar, no servidor, se quem pede os dados é o dono deles.']},
+xss:      {t:'Cross-Site Scripting (XSS)', p:'Ocorre quando uma página mostra o que o utilizador escreveu sem o tratar como texto simples, permitindo executar um script no navegador de outra pessoa.',
+  li:['Teste campos de busca ou comentários com uma tag de script simples contendo alert(1).','Se o alerta aparecer, o campo está vulnerável.','A defesa é escapar (encode) tudo o que vem do utilizador antes de o mostrar na página.']},
+hash:     {t:'Quebra de hashes', p:'Uma hash transforma uma senha num conjunto de caracteres que, em teoria, não se consegue reverter. Na prática, senhas fracas ou comuns são quebradas por comparação com listas conhecidas.',
+  li:['John the Ripper e Hashcat testam milhões de senhas comuns contra a hash capturada.','Quanto mais simples a senha, mais depressa é encontrada.','A defesa é exigir senhas longas e guardá-las com bcrypt ou argon2.']},
+privesc:  {t:'Escalada de privilégios', p:'Depois de entrar como um utilizador comum, o atacante procura formas de obter acesso de root ou administrador.',
+  li:['sudo -l mostra o que o utilizador atual pode executar como outro.','Um script que o utilizador pode correr como root sem senha é, em geral, o caminho mais rápido.','A defesa é o princípio do menor privilégio: dar a cada conta só o que ela precisa.']},
+logs:     {t:'Análise de registos', p:'A deteção depende de ler o que os sistemas já registam. Um ataque deixa sempre marcas: tentativas falhadas, horários invulgares, IPs desconhecidos.',
+  li:['cat ou less mostram o ficheiro inteiro.','grep filtra só as linhas relevantes.','Um IP com muitas tentativas falhadas seguidas é o sinal clássico de força bruta.']},
+firewall: {t:'Bloqueio por firewall', p:'Depois de identificar uma origem maliciosa, a resposta mais rápida é impedir que ela volte a ligar-se.',
+  li:['O comando ufw deny from seguido do endereço bloqueia esse IP específico.','Esta é uma resposta imediata; a causa da falha também deve ser corrigida.','Registe sempre a razão do bloqueio, para auditoria futura.']},
+perms:    {t:'Permissões de ficheiros', p:'Em Linux, cada ficheiro tem permissões de leitura, escrita e execução para o dono, o grupo e todos os outros.',
+  li:['ls -l mostra as permissões atuais.','chmod 600 ficheiro deixa só o dono ler e escrever.','Chaves privadas e credenciais nunca devem ter permissão de leitura para "todos".']}
+};
+
+let done=[], cur=0;
+try{ done = JSON.parse(localStorage.getItem('solvex_done_v2')) || []; }catch(e){ done=[]; }
+const $=id=>document.getElementById(id);
+const out=$('out');
+
+function norm(s){ return s.trim().toLowerCase().replace(/\s+/g,''); }
+function print(s){ out.textContent += s + '\n'; out.scrollTop = out.scrollHeight; }
+function save(){ try{ localStorage.setItem('solvex_done_v2', JSON.stringify(done)); }catch(e){} }
+function unlocked(i){ return i===0 || done.includes(i-1) || done.includes(i); }
+
+function renderList(){
+  $('xp').textContent = (done.length*25) + ' XP · ' + done.length + '/' + M.length + ' missões';
+  $('barFill').style.width = Math.round(done.length/M.length*100) + '%';
+  const box = $('list'); box.innerHTML = '';
+  CAT.forEach(cat=>{
+    const wrap = document.createElement('div'); wrap.className='cat';
+    const h = document.createElement('h2'); h.textContent = cat.nome; wrap.appendChild(h);
+    cat.ids.forEach(i=>{
+      const b = document.createElement('button'); b.className = 'mission' + (i===cur ? ' on':'');
+      const lock = unlocked(i) ? '' : '🔒 ';
+      b.innerHTML = (done.includes(i) ? '<span class="ck">✓</span>' : lock) + (i+1) + '. ' + M[i].n;
+      if(unlocked(i)) b.addEventListener('click', ()=>openMission(i)); else b.disabled = true;
+      wrap.appendChild(b);
+    });
+    box.appendChild(wrap);
+  });
+}
+function renderBrief(){
+  const m = M[cur];
+  const nextOn = done.includes(cur) && cur < M.length-1;
+  $('brief').innerHTML = '<p class="obj">Objetivo: '+m.obj+'</p><p>'+m.d+'</p>' +
+    (m.accept ? '<p>Para concluir, escreva a resposta diretamente no terminal.</p>' : '') +
+    '<button id="btnGuia">Ver guia desta técnica</button> <button id="btnDica">Mostrar dica</button>' +
+    (nextOn ? ' <button id="btnNext" class="next">Avançar para a próxima missão →</button>' : '') +
+    (cur===M.length-1 && done.includes(cur) ? '<p><strong>Completou o laboratório inteiro.</strong></p>' : '');
+  $('btnGuia').addEventListener('click', ()=>showTab('G', m.guia));
+  $('btnDica').addEventListener('click', ()=>{ print('aluno@kali:~$ dica'); print(m.h); });
+  if(nextOn) $('btnNext').addEventListener('click', ()=>openMission(cur+1));
+}
+function renderLicao(i){
+  const m = M[i], g = G[m.guia];
+  $('licao').innerHTML = '<p class="eyebrow">Aula · Missão '+(i+1)+'</p><h3>'+g.t+'</h3><p>'+g.p+'</p>'+
+    '<ol>'+g.li.map(x=>'<li>'+x+'</li>').join('')+'</ol>'+
+    '<p style="margin-top:14px"><strong>Objetivo da prática:</strong> '+m.obj+'</p>'+
+    '<button id="btnIniciar">Ir para o terminal e praticar →</button>';
+  $('btnIniciar').addEventListener('click', ()=>startPratica(i));
+}
+function startPratica(i){
+  $('licao').style.display='none'; $('pratica').style.display='block';
+  renderBrief();
+  const comoResponder = M[i].accept ? '\nQuando souber a resposta, escreva-a diretamente (com ou sem a palavra "responder" antes).' : '\nEsta missão conclui-se executando o comando certo, sem precisar de "responder".';
+  print('\n== Missão '+(i+1)+': '+M[i].n+' ==\nObjetivo: '+M[i].obj+'\n'+M[i].d+comoResponder+'\nEscreva "ajuda" para ver os comandos, ou "dica" se ficar preso.');
+  $('in').focus();
+}
+function openMission(i){
+  if(!unlocked(i)) return;
+  cur=i; renderList();
+  if(done.includes(i)){
+    $('licao').style.display='none'; $('pratica').style.display='block'; renderBrief();
+  } else {
+    $('licao').style.display='block'; $('pratica').style.display='none'; renderLicao(i);
+  }
+}
+function completeMission(){
+  if(!done.includes(cur)){ done.push(cur); save(); }
+  renderList(); renderBrief();
+  print(cur===M.length-1 ? 'Concluiu todas as missões. Parabéns!' : 'Missão concluída! Clique em "Avançar para a próxima missão" quando estiver pronto.');
+  const box = $('termBox'); box.classList.remove('win'); void box.offsetWidth; box.classList.add('win');
+}
+function run(raw){
+  const c = raw.trim(); if(!c) return;
+  const k = c.toLowerCase().replace(/\s+/g,' ');
+  const m = M[cur];
+  print('aluno@kali:~$ ' + c);
+  if(k==='ajuda' || k==='help'){ print('Comandos: ls, ls -l, cat, grep, ifconfig, ip a, nmap, curl, hydra, hashcat, john, whoami, sudo -l, chmod, ufw status, dica, clear. Para responder, escreva a resposta diretamente, com ou sem a palavra "responder" antes.'); return; }
+  if(k==='dica'){ print(m.h); return; }
+  if(k==='clear'){ out.textContent=''; return; }
+  if(m.accept){
+    const resp = c.toLowerCase().startsWith('responder ') ? c.slice(10) : c;
+    if(m.accept.includes(norm(resp))){ print('Correto!'); completeMission(); return; }
+  }
+  if(m.win && k===m.win.cmd.toLowerCase()){ print(m.win.out); completeMission(); return; }
+  if(m.win && (k.startsWith('chmod ') || k.startsWith('ufw '))){ print('Esse comando não cumpre o objetivo desta missão.'); return; }
+  if(Object.prototype.hasOwnProperty.call(m.c, k)){ print(m.c[k]); return; }
+  print(m.accept ? 'Ainda não é isso, ou o comando não existe nesta missão. Escreva "dica" se ficar preso.' : 'Esse comando não é reconhecido nesta missão. Escreva "dica" se ficar preso.');
+}
+$('in').addEventListener('keydown', e=>{ if(e.key==='Enter'){ run(e.target.value); e.target.value=''; } });
+$('reset').addEventListener('click', ()=>{ done=[]; save(); out.textContent=''; openMission(0); });
+
+function renderGuia(highlight){
+  $('guia').innerHTML = Object.keys(G).map(k=>{
+    const g = G[k];
+    return '<article class="'+(k===highlight?'hl':'')+'"><h3>'+g.t+'</h3><p>'+g.p+'</p><ol>'+g.li.map(x=>'<li>'+x+'</li>').join('')+'</ol></article>';
+  }).join('');
+  if(highlight){
+    const el = document.querySelector('#guia article.hl');
+    if(el) el.scrollIntoView({block:'start', behavior:'smooth'});
+  }
+}
+function showTab(tab, highlight){
+  $('tabM').classList.toggle('on', tab==='M');
+  $('tabG').classList.toggle('on', tab==='G');
+  $('viewM').classList.toggle('on', tab==='M');
+  $('viewG').classList.toggle('on', tab==='G');
+  if(tab==='G') renderGuia(highlight);
+}
+$('tabM').addEventListener('click', ()=>showTab('M'));
+$('tabG').addEventListener('click', ()=>showTab('G'));
+
+renderList();
+openMission(0);
+</script>
+</body>
+</html>

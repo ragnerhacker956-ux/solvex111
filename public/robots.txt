@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /administrator
+Disallow: /messages
+Disallow: /notifications
+Disallow: /api/
+
+Sitemap: /sitemap.xml
