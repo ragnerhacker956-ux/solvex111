@@ -13,9 +13,9 @@ export const PostViewPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const loadPost = useCallback(async () => {
+  const loadPost = useCallback(async (silent = false) => {
     if (!profile || !id) return;
-    setLoading(true);
+    if (!silent) setLoading(true);
     setError(null);
     try {
       const enriched = await fetchPostById(id);
@@ -23,7 +23,7 @@ export const PostViewPage: React.FC = () => {
     } catch (err) {
       setError(formatReadableError(err));
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [id, profile]);
 
@@ -56,7 +56,7 @@ export const PostViewPage: React.FC = () => {
             </div>
           </div>
         ) : (
-          <WallPostCard item={item} defaultExpanded onRefresh={loadPost} />
+          <WallPostCard item={item} defaultExpanded onRefresh={() => loadPost(true)} />
         )}
       </div>
     </div>

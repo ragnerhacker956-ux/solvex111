@@ -39,6 +39,7 @@ export const Topbar: React.FC<TopbarProps> = ({ onToggleSidebar }) => {
   const [boxActors, setBoxActors] = useState<Map<string, UserProfile>>(new Map());
   const [loadingBox, setLoadingBox] = useState(false);
   const [boxError, setBoxError] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
   const popoverRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -113,6 +114,12 @@ export const Topbar: React.FC<TopbarProps> = ({ onToggleSidebar }) => {
     }
   };
 
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = searchQuery.trim();
+    navigate(q ? `/search?q=${encodeURIComponent(q)}` : '/search');
+  };
+
   const currentPath = location.pathname;
 
   return (
@@ -122,11 +129,11 @@ export const Topbar: React.FC<TopbarProps> = ({ onToggleSidebar }) => {
           {profile ? (
             <button
               type="button"
-              className="sx-icon-btn"
+              className="sx-icon-btn d-lg-none"
               aria-label="Alternar menu lateral"
               onClick={onToggleSidebar}
             >
-              <i className="fa fa-bars" />
+              <i className="fa fa-bars" aria-hidden="true" />
             </button>
           ) : (
             <button
@@ -138,7 +145,7 @@ export const Topbar: React.FC<TopbarProps> = ({ onToggleSidebar }) => {
                 setGuestMenuOpen((v) => !v);
               }}
             >
-              <i className={`fa ${guestMenuOpen ? 'fa-xmark' : 'fa-bars'}`} />
+              <i className={`fa ${guestMenuOpen ? 'fa-xmark' : 'fa-bars'}`} aria-hidden="true" />
             </button>
           )}
           <Link
@@ -155,94 +162,121 @@ export const Topbar: React.FC<TopbarProps> = ({ onToggleSidebar }) => {
               referrerPolicy="no-referrer"
             />
           </Link>
+
+          {profile && (
+            <form
+              onSubmit={handleSearchSubmit}
+              className="sx-fb-search d-none d-xl-flex"
+              role="search"
+            >
+              <i className="fa fa-search sx-fb-search-icon" aria-hidden="true" />
+              <input
+                type="search"
+                className="sx-fb-search-input"
+                placeholder="Pesquisar na Solvex"
+                aria-label="Pesquisar na Solvex"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+            </form>
+          )}
         </div>
 
-        <nav className="sx-topbar-nav d-none d-lg-flex" aria-label="Navegação principal">
-          {profile ? (
-            <>
-              <Link to="/home" className={`sx-nav-link ${currentPath === '/home' ? 'active' : ''}`}>
-                Feed
-              </Link>
-              <Link
-                to="/reels"
-                className={`sx-nav-link ${currentPath.startsWith('/reels') ? 'active' : ''}`}
-              >
-                Reels
-              </Link>
-              <Link
-                to="/training"
-                className={`sx-nav-link ${currentPath.startsWith('/training') ? 'active' : ''}`}
-              >
-                Academia
-              </Link>
-              <Link
-                to="/lab"
-                className={`sx-nav-link ${currentPath.startsWith('/lab') ? 'active' : ''}`}
-              >
-                Laboratório
-              </Link>
-              <Link
-                to="/editor"
-                className={`sx-nav-link ${currentPath.startsWith('/editor') ? 'active' : ''}`}
-              >
-                Editor
-              </Link>
-              <Link
-                to="/groups/all"
-                className={`sx-nav-link ${currentPath.startsWith('/group') ? 'active' : ''}`}
-              >
-                Comunidades
-              </Link>
-            </>
-          ) : (
-            <>
-              <Link to="/site/about" className="sx-nav-link">
-                Sobre a Rede
-              </Link>
-              <Link to="/site/terms" className="sx-nav-link">
-                Código de Ética
-              </Link>
-              <Link to="/site/privacy" className="sx-nav-link">
-                Privacidade
-              </Link>
-              <Link to="/register" className="sx-nav-link">
-                Criar Conta
-              </Link>
-              <Link to="/login" className="sx-nav-link">
-                Entrar
-              </Link>
-            </>
-          )}
-        </nav>
+        {profile ? (
+          <nav className="sx-fb-topbar-tabs d-none d-lg-flex" aria-label="Navegação principal">
+            <Link
+              to="/home"
+              className={`sx-fb-topbar-tab ${currentPath === '/home' ? 'active' : ''}`}
+              title="Feed"
+              aria-label="Feed"
+            >
+              <i className="fa fa-house" aria-hidden="true" />
+            </Link>
+            <Link
+              to="/reels"
+              className={`sx-fb-topbar-tab ${currentPath.startsWith('/reels') ? 'active' : ''}`}
+              title="Reels"
+              aria-label="Reels"
+            >
+              <i className="fa fa-clapperboard" aria-hidden="true" />
+            </Link>
+            <Link
+              to="/training"
+              className={`sx-fb-topbar-tab ${currentPath.startsWith('/training') ? 'active' : ''}`}
+              title="Academia"
+              aria-label="Academia"
+            >
+              <i className="fa fa-graduation-cap" aria-hidden="true" />
+            </Link>
+            <Link
+              to="/lab"
+              className={`sx-fb-topbar-tab ${currentPath.startsWith('/lab') ? 'active' : ''}`}
+              title="Laboratório"
+              aria-label="Laboratório"
+            >
+              <i className="fa fa-terminal" aria-hidden="true" />
+            </Link>
+            <Link
+              to="/groups/all"
+              className={`sx-fb-topbar-tab ${currentPath.startsWith('/group') ? 'active' : ''}`}
+              title="Comunidades"
+              aria-label="Comunidades"
+            >
+              <i className="fa fa-user-group" aria-hidden="true" />
+            </Link>
+          </nav>
+        ) : (
+          <nav className="sx-topbar-nav d-none d-lg-flex" aria-label="Navegação principal">
+            <Link
+              to="/site/about"
+              className={`sx-nav-link ${currentPath === '/site/about' ? 'active' : ''}`}
+            >
+              Sobre
+            </Link>
+            <Link
+              to="/site/terms"
+              className={`sx-nav-link ${currentPath === '/site/terms' ? 'active' : ''}`}
+            >
+              Código de Ética
+            </Link>
+            <Link
+              to="/site/privacy"
+              className={`sx-nav-link ${currentPath === '/site/privacy' ? 'active' : ''}`}
+            >
+              Privacidade
+            </Link>
+          </nav>
+        )}
 
         <div className="sx-topbar-right">
           {profile ? (
             <>
               <Link
-                to="/editor"
-                className="sx-icon-btn d-lg-none"
-                title="Editor de Código (IDE)"
-                aria-label="Editor de Código (IDE)"
-              >
-                <i className="fa fa-code" />
-              </Link>
-              <Link
                 to="/search"
-                className="sx-icon-btn d-lg-none"
+                className="sx-fb-icon-circle sx-fb-icon-plain d-xl-none"
                 title="Pesquisar na rede"
                 aria-label="Pesquisar na rede"
               >
-                <i className="fa fa-search" />
+                <i className="fa fa-search" aria-hidden="true" />
+              </Link>
+
+              <Link
+                to="/editor"
+                className="sx-fb-icon-circle d-none d-sm-inline-flex"
+                title="Editor IDE"
+                aria-label="Editor IDE"
+              >
+                <i className="fa fa-code" aria-hidden="true" />
               </Link>
 
               <button
                 type="button"
-                className="sx-icon-btn d-none d-sm-inline-flex"
+                className="sx-fb-icon-circle d-none d-md-inline-flex"
                 title="Solicitações de Conexão"
                 aria-label="Solicitações de Conexão"
                 onClick={(e) => handleOpenBox(e, 'friends')}
               >
-                <i className="fa fa-user-group" />
+                <i className="fa fa-user-plus" aria-hidden="true" />
                 {pendingRequestsCount > 0 && (
                   <span className="sx-notif-count">{pendingRequestsCount}</span>
                 )}
@@ -250,12 +284,12 @@ export const Topbar: React.FC<TopbarProps> = ({ onToggleSidebar }) => {
 
               <button
                 type="button"
-                className="sx-icon-btn"
-                title="Mensagens Diretas"
-                aria-label="Mensagens Diretas"
+                className="sx-fb-icon-circle sx-fb-icon-plain d-none d-lg-inline-flex"
+                title="Mensagens"
+                aria-label="Mensagens"
                 onClick={(e) => handleOpenBox(e, 'messages')}
               >
-                <i className="fa fa-envelope" />
+                <i className="fa fa-comment-dots" aria-hidden="true" />
                 {unreadMessagesCount > 0 && (
                   <span className="sx-notif-count">{unreadMessagesCount}</span>
                 )}
@@ -263,12 +297,12 @@ export const Topbar: React.FC<TopbarProps> = ({ onToggleSidebar }) => {
 
               <button
                 type="button"
-                className="sx-icon-btn"
+                className="sx-fb-icon-circle sx-fb-icon-plain"
                 title="Notificações"
                 aria-label="Notificações"
                 onClick={(e) => handleOpenBox(e, 'notifications')}
               >
-                <i className="fa fa-bell" />
+                <i className="fa-regular fa-bell" aria-hidden="true" />
                 {unreadNotificationsCount > 0 && (
                   <span className="sx-notif-count">{unreadNotificationsCount}</span>
                 )}
@@ -277,34 +311,46 @@ export const Topbar: React.FC<TopbarProps> = ({ onToggleSidebar }) => {
               <div className="dropdown">
                 <button
                   type="button"
-                  className="btn btn-secondary btn-sm d-flex align-items-center gap-2 px-2 px-sm-3 py-1 py-sm-2"
+                  className="sx-fb-avatar-trigger"
                   data-bs-toggle="dropdown"
                   aria-expanded="false"
                   aria-label="Menu da conta"
                 >
-                  <UserAvatar user={profile} size={22} />
-                  <span className="d-none d-sm-inline text-truncate" style={{ maxWidth: 120 }}>
-                    {profile.firstName}
-                  </span>
-                  <i className="fa fa-chevron-down" style={{ fontSize: 11 }} />
+                  <UserAvatar user={profile} size={36} />
                 </button>
-                <ul className="dropdown-menu dropdown-menu-end">
+                <ul className="dropdown-menu dropdown-menu-end sx-fb-account-menu">
                   <li>
-                    <Link className="dropdown-item" to={`/u/${profile.username}`}>
-                      <i className="fa fa-user me-2" />
-                      Meu Perfil
+                    <Link className="dropdown-item sx-fb-account-head" to={`/u/${profile.username}`}>
+                      <UserAvatar user={profile} size={40} />
+                      <div className="min-w-0">
+                        <div className="fw-semibold text-light text-truncate">
+                          {profile.fullname}
+                        </div>
+                        <div className="small text-secondary text-truncate">
+                          Ver meu perfil
+                        </div>
+                      </div>
                     </Link>
                   </li>
                   <li>
+                    <hr className="dropdown-divider" />
+                  </li>
+                  <li>
                     <Link className="dropdown-item" to={`/u/${profile.username}/edit`}>
-                      <i className="fa fa-sliders me-2" />
+                      <i className="fa fa-sliders me-2" aria-hidden="true" />
                       Configurações
+                    </Link>
+                  </li>
+                  <li>
+                    <Link className="dropdown-item" to="/editor">
+                      <i className="fa fa-code me-2" aria-hidden="true" />
+                      Editor IDE
                     </Link>
                   </li>
                   {isAdmin && (
                     <li>
                       <Link className="dropdown-item" to="/administrator">
-                        <i className="fa fa-shield-halved me-2" />
+                        <i className="fa fa-shield-halved me-2" aria-hidden="true" />
                         Administração
                       </Link>
                     </li>
@@ -324,7 +370,7 @@ export const Topbar: React.FC<TopbarProps> = ({ onToggleSidebar }) => {
                         navigate('/');
                       }}
                     >
-                      <i className="fa fa-right-from-bracket me-2" />
+                      <i className="fa fa-right-from-bracket me-2" aria-hidden="true" />
                       Sair
                     </button>
                   </li>
@@ -332,16 +378,18 @@ export const Topbar: React.FC<TopbarProps> = ({ onToggleSidebar }) => {
               </div>
             </>
           ) : (
-            <div className="d-flex align-items-center gap-2">
-              <PWAInstallButton variant="topbar" />
+            <div className="sx-topbar-guest-actions">
+              <Link
+                to="/login"
+                className="btn btn-secondary btn-sm sx-topbar-cta"
+              >
+                Entrar
+              </Link>
               <Link
                 to="/register"
-                className="btn btn-secondary btn-sm px-3 py-2 text-nowrap d-none d-sm-inline-flex"
+                className="btn btn-primary btn-sm sx-topbar-cta d-none d-sm-inline-flex"
               >
                 Criar Conta
-              </Link>
-              <Link to="/login" className="btn btn-primary btn-sm px-3 px-sm-4 py-2 text-nowrap">
-                Entrar
               </Link>
             </div>
           )}
@@ -353,45 +401,43 @@ export const Topbar: React.FC<TopbarProps> = ({ onToggleSidebar }) => {
           <div className="d-flex flex-column p-2 gap-1">
             <Link
               to="/site/about"
-              className="sx-sidebar-link"
+              className={`sx-sidebar-link ${currentPath === '/site/about' ? 'active' : ''}`}
               onClick={() => setGuestMenuOpen(false)}
             >
-              <i className="fa fa-shield-halved" />
-              <span>Sobre a Rede</span>
+              <i className="fa fa-circle-info" aria-hidden="true" />
+              <span>Sobre</span>
             </Link>
             <Link
               to="/site/terms"
-              className="sx-sidebar-link"
+              className={`sx-sidebar-link ${currentPath === '/site/terms' ? 'active' : ''}`}
               onClick={() => setGuestMenuOpen(false)}
             >
-              <i className="fa fa-scale-balanced" />
+              <i className="fa fa-scale-balanced" aria-hidden="true" />
               <span>Código de Ética</span>
             </Link>
             <Link
               to="/site/privacy"
-              className="sx-sidebar-link"
+              className={`sx-sidebar-link ${currentPath === '/site/privacy' ? 'active' : ''}`}
               onClick={() => setGuestMenuOpen(false)}
             >
-              <i className="fa fa-user-shield" />
+              <i className="fa fa-user-shield" aria-hidden="true" />
               <span>Privacidade</span>
             </Link>
-            <Link
-              to="/register"
-              className="sx-sidebar-link text-danger fw-semibold"
-              onClick={() => setGuestMenuOpen(false)}
-            >
-              <i className="fa fa-user-plus" />
-              <span>Criar Conta</span>
-            </Link>
-            <Link
-              to="/login"
-              className="sx-sidebar-link fw-semibold"
-              onClick={() => setGuestMenuOpen(false)}
-            >
-              <i className="fa fa-right-to-bracket" />
-              <span>Entrar</span>
-            </Link>
-            <div className="pt-1 mt-1 border-top border-secondary border-opacity-25">
+            <div className="pt-2 mt-1 border-top border-secondary border-opacity-25 d-flex flex-column gap-2">
+              <Link
+                to="/register"
+                className="btn btn-primary btn-sm w-100 sx-topbar-cta"
+                onClick={() => setGuestMenuOpen(false)}
+              >
+                Criar Conta
+              </Link>
+              <Link
+                to="/login"
+                className="btn btn-secondary btn-sm w-100 sx-topbar-cta"
+                onClick={() => setGuestMenuOpen(false)}
+              >
+                Entrar
+              </Link>
               <PWAInstallButton variant="sidebar" onAfterAction={() => setGuestMenuOpen(false)} />
             </div>
           </div>
@@ -403,9 +449,9 @@ export const Topbar: React.FC<TopbarProps> = ({ onToggleSidebar }) => {
           <div className="d-flex align-items-center justify-content-between px-3 py-2 border-bottom border-secondary border-opacity-25">
             <strong className="small">
               {openBox === 'friends'
-                ? 'Solicitações de Conexão'
+                ? 'Solicitações'
                 : openBox === 'messages'
-                ? 'Mensagens Diretas'
+                ? 'Mensagens'
                 : 'Notificações'}
             </strong>
             <Link
@@ -422,7 +468,7 @@ export const Topbar: React.FC<TopbarProps> = ({ onToggleSidebar }) => {
               Ver tudo
             </Link>
           </div>
-          <div style={{ maxHeight: 'min(340px, 65dvh)', overflowY: 'auto' }}>
+          <div style={{ maxHeight: 'min(360px, 65dvh)', overflowY: 'auto' }}>
             {boxError && (
               <div className="alert alert-danger py-2 px-3 m-2 small mb-0">{boxError}</div>
             )}
@@ -473,13 +519,13 @@ export const Topbar: React.FC<TopbarProps> = ({ onToggleSidebar }) => {
                     <Link
                       key={c.id}
                       to={partner ? `/messages/message/${partner.username}` : '/messages/all'}
-                      className="d-flex align-items-center gap-2 px-3 py-2 border-bottom border-secondary border-opacity-25 text-light min-w-0"
+                      className="sx-fb-popover-item"
                       onClick={() => setOpenBox(null)}
                     >
                       <img
                         src={partner?.avatarUrl || '/themes/goblue/images/nopictures/users/small.jpg'}
-                        width={38}
-                        height={38}
+                        width={42}
+                        height={42}
                         loading="lazy"
                         decoding="async"
                         className="rounded-circle object-fit-cover flex-shrink-0"
@@ -487,7 +533,9 @@ export const Topbar: React.FC<TopbarProps> = ({ onToggleSidebar }) => {
                         referrerPolicy="no-referrer"
                       />
                       <div className="small overflow-hidden min-w-0 flex-grow-1">
-                        <div className="fw-semibold text-truncate">{partner?.fullname || 'Membro'}</div>
+                        <div className="fw-semibold text-truncate text-light">
+                          {partner?.fullname || 'Membro'}
+                        </div>
                         <div className="text-secondary text-truncate">
                           {formatChatPreview(c.lastMessage) || 'Mensagem'}
                         </div>
@@ -508,7 +556,7 @@ export const Topbar: React.FC<TopbarProps> = ({ onToggleSidebar }) => {
                   <Link
                     key={n.id}
                     to={n.url}
-                    className="d-flex align-items-center gap-2 px-3 py-2 border-bottom border-secondary border-opacity-25 text-light min-w-0"
+                    className="sx-fb-popover-item"
                     style={
                       isSupport
                         ? { backgroundColor: 'rgba(220,38,38,0.09)' }
@@ -520,20 +568,19 @@ export const Topbar: React.FC<TopbarProps> = ({ onToggleSidebar }) => {
                       <div
                         className="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
                         style={{
-                          width: 38,
-                          height: 38,
+                          width: 42,
+                          height: 42,
                           backgroundColor: 'rgba(220,38,38,0.2)',
-                          border: '1px solid rgba(220,38,38,0.45)',
                           color: '#f87171',
                         }}
                       >
-                        <i className="fa fa-shield-halved" />
+                        <i className="fa fa-shield-halved" aria-hidden="true" />
                       </div>
                     ) : (
                       <img
                         src={actor?.avatarUrl || '/themes/goblue/images/nopictures/users/small.jpg'}
-                        width={38}
-                        height={38}
+                        width={42}
+                        height={42}
                         loading="lazy"
                         decoding="async"
                         className="rounded-circle object-fit-cover flex-shrink-0"
@@ -541,7 +588,7 @@ export const Topbar: React.FC<TopbarProps> = ({ onToggleSidebar }) => {
                         referrerPolicy="no-referrer"
                       />
                     )}
-                    <div className="small min-w-0" style={{ overflowWrap: 'anywhere' }}>
+                    <div className="small min-w-0 text-light" style={{ overflowWrap: 'anywhere' }}>
                       {isSupport && (
                         <div className="fw-bold text-danger" style={{ fontSize: 11 }}>
                           Suporte Solvex Oficial

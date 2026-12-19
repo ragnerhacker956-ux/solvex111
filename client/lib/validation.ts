@@ -52,10 +52,24 @@ export const LESSON_TYPE_META: Record<LessonType, { label: string; icon: string 
   quiz: { label: 'Avaliação Técnica', icon: 'fa-circle-check' },
 };
 
+export const REACTION_PICKER_ORDER: ReactionType[] = [
+  'like',
+  'love',
+  'fire',
+  'hack',
+  'rocket',
+  'learn',
+  'haha',
+];
+
 export const REACTION_META: Record<ReactionType, { icon: string; label: string }> = {
-  like: { icon: '👍', label: 'Curtir' },
-  love: { icon: '🔥', label: 'Top' },
-  haha: { icon: '💡', label: 'Insight' },
+  like: { icon: 'S', label: 'Gostei' },
+  love: { icon: '❤️', label: 'Amo' },
+  fire: { icon: '🔥', label: 'Incrível' },
+  hack: { icon: '💻', label: 'Hack' },
+  rocket: { icon: '🚀', label: 'Excelente' },
+  learn: { icon: '💡', label: 'Aprendi' },
+  haha: { icon: '😆', label: 'Haha' },
   wow: { icon: '😮', label: 'Uau' },
   sad: { icon: '⚠️', label: 'Alerta' },
   angry: { icon: '🛡️', label: 'Crítico' },

@@ -194,7 +194,7 @@ export const OnboardingPage: React.FC = () => {
 
                   <p className="small mb-3" style={{ color: '#94a3b8' }}>
                     Ao confirmar, você concorda com o{' '}
-                    <Link to="/site/terms" className="text-danger">
+                    <Link to="/site/terms" className="text-danger text-decoration-none">
                       Código de Conduta e Ética
                     </Link>
                     .

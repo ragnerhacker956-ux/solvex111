@@ -100,15 +100,15 @@ export const ProfilePage: React.FC = () => {
   const [deleteConfirmUsername, setDeleteConfirmUsername] = useState('');
   const [deleteBusy, setDeleteBusy] = useState(false);
 
-  const loadProfile = useCallback(async () => {
+  const loadProfile = useCallback(async (silent = false) => {
     if (!viewer) return;
-    setLoading(true);
+    if (!silent) setLoading(true);
     setError(null);
     try {
       const target = await fetchUserByUsername(username);
       if (!target) {
         setProfileUser(null);
-        setLoading(false);
+        if (!silent) setLoading(false);
         return;
       }
       setProfileUser(target);
@@ -144,7 +144,7 @@ export const ProfilePage: React.FC = () => {
     } catch (err) {
       setError(formatReadableError(err));
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [username, viewer]);
 
@@ -1149,7 +1149,7 @@ export const ProfilePage: React.FC = () => {
                 wallType="user"
                 wallOwnerUid={profileUser.uid}
                 friends={profileFriends}
-                onPostCreated={loadProfile}
+                onPostCreated={() => loadProfile(true)}
               />
             )}
             {posts.length === 0 ? (
@@ -1160,7 +1160,11 @@ export const ProfilePage: React.FC = () => {
               </div>
             ) : (
               posts.map((item) => (
-                <WallPostCard key={item.post.id} item={item} onRefresh={loadProfile} />
+                <WallPostCard
+                  key={item.post.id}
+                  item={item}
+                  onRefresh={() => loadProfile(true)}
+                />
               ))
             )}
           </div>

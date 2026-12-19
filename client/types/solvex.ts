@@ -4,7 +4,17 @@ export type PrivacyLevel = 2 | 3;
 
 export type GroupMessagePolicy = 'all' | 'admins';
 
-export type ReactionType = 'like' | 'love' | 'haha' | 'wow' | 'sad' | 'angry';
+export type ReactionType =
+  | 'like'
+  | 'love'
+  | 'fire'
+  | 'hack'
+  | 'rocket'
+  | 'learn'
+  | 'haha'
+  | 'wow'
+  | 'sad'
+  | 'angry';
 
 export type PostCategory =
   | 'Geral'

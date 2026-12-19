@@ -16,8 +16,16 @@ import {
   getShareModeLabel,
   type ProjectShareMode,
 } from '../lib/ideProjectMeta';
-import { formatReadableError, friendlyTime, LIMITS, REACTION_META } from '../lib/validation';
-import { RankBadge, UserAvatar } from './UserIdentity';
+import { getRankInfo } from '../lib/ranks';
+import {
+  formatReadableError,
+  friendlyTime,
+  LIMITS,
+  REACTION_META,
+  REACTION_PICKER_ORDER,
+} from '../lib/validation';
+import { RankBadge, RankStars, UserAvatar } from './UserIdentity';
+import { ReactionIcon } from './ReactionIcons';
 import { ReportModal } from './ReportModal';
 import type { EnrichedComment, EnrichedPost, ReactionType } from '../types/solvex';
 
@@ -70,6 +78,7 @@ export const WallPostCard: React.FC<WallPostCardProps> = ({
   const replyInputRef = useRef<HTMLInputElement>(null);
   const reactionRef = useRef<HTMLDivElement>(null);
   const longPressTimerRef = useRef<number | null>(null);
+  const hoverTimerRef = useRef<number | null>(null);
 
   const [commentText, setCommentText] = useState('');
   const [submittingComment, setSubmittingComment] = useState(false);
@@ -251,7 +260,6 @@ export const WallPostCard: React.FC<WallPostCardProps> = ({
     setErrorMsg(null);
     try {
       await togglePostReaction(post.id, subtype);
-      await onRefresh();
     } catch (err) {
       setOptReaction(undefined);
       setOptCounts(null);
@@ -284,7 +292,6 @@ export const WallPostCard: React.FC<WallPostCardProps> = ({
     setErrorMsg(null);
     try {
       await toggleCommentReaction(comment.id, 'like');
-      await onRefresh();
     } catch (err) {
       setCommentLikeOverrides((prev) => {
         const clone = { ...prev };
@@ -497,67 +504,50 @@ export const WallPostCard: React.FC<WallPostCardProps> = ({
     <>
       <article className="sx-card sx-post-card mb-3">
         <div className="sx-card-body pb-3">
-          {/* Post Header */}
-          <div className="d-flex align-items-start justify-content-between gap-2">
-            <div className="d-flex align-items-start gap-2 gap-sm-3 flex-grow-1 min-w-0">
+          {/* Crisp 2-Line Post Header */}
+          <div className="d-flex align-items-center justify-content-between gap-2">
+            <div className="d-flex align-items-center gap-2 gap-sm-3 flex-grow-1 min-w-0">
               <UserAvatar
                 user={author}
-                size={42}
+                size={44}
                 className="rounded-circle object-fit-cover flex-shrink-0"
               />
               <div className="min-w-0 flex-grow-1">
-                <div className="d-flex align-items-center gap-2 min-w-0 flex-wrap">
+                <div className="d-flex align-items-center gap-2 min-w-0">
                   <Link
                     to={`/u/${author.username}`}
-                    className="fw-semibold text-light text-truncate"
-                    style={{ maxWidth: '100%' }}
+                    className="fw-bold text-light text-truncate"
+                    style={{ fontSize: 15.5, lineHeight: 1.25 }}
                   >
                     {author.fullname}
                   </Link>
-                  <RankBadge xp={author.xp} compact />
+                  <span
+                    className="flex-shrink-0 d-inline-flex align-items-center"
+                    title={getRankInfo(author.xp).current.title}
+                  >
+                    <RankStars rank={getRankInfo(author.xp).current} size={13} />
+                  </span>
                 </div>
-                {(targetGroup || targetOwner) && (
-                  <div className="small text-truncate mt-0" style={{ lineHeight: 1.3 }}>
-                    <span className="text-secondary me-1">em</span>
-                    {targetGroup ? (
-                      <Link
-                        to={`/group/${targetGroup.id}`}
-                        className="fw-semibold text-danger text-decoration-none"
-                      >
-                        {targetGroup.title}
-                      </Link>
-                    ) : targetOwner ? (
-                      <Link
-                        to={`/u/${targetOwner.username}`}
-                        className="fw-semibold text-light text-decoration-none"
-                      >
-                        {targetOwner.fullname}
-                      </Link>
-                    ) : null}
-                  </div>
-                )}
-                <div className="sx-meta-line mt-1" style={{ fontSize: 12.5 }}>
-                  <Link to={`/post/view/${post.id}`} className="text-secondary">
+                <div className="sx-svx-post-meta mt-0">
+                  <span className="text-truncate" style={{ maxWidth: 180 }}>
+                    {targetGroup ? targetGroup.title : getRankInfo(author.xp).current.title}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <Link to={`/post/view/${post.id}`} className="text-secondary text-nowrap">
                     {friendlyTime(post.createdAt)}
                   </Link>
                   <span aria-hidden="true">·</span>
-                  <span>{post.category}</span>
-                  {post.location && (
-                    <>
-                      <span aria-hidden="true">·</span>
-                      <span className="text-truncate" style={{ maxWidth: 160 }}>
-                        {post.location}
-                      </span>
-                    </>
-                  )}
-                  <span aria-hidden="true">·</span>
-                  <span title={post.access === 2 ? 'Público' : 'Apenas Conexões'}>
+                  <span
+                    className="flex-shrink-0"
+                    title={post.access === 2 ? 'Público' : 'Apenas Conexões'}
+                    aria-label={post.access === 2 ? 'Público' : 'Apenas Conexões'}
+                  >
                     <i
                       className={`fa ${
                         post.access === 2 ? 'fa-globe-americas' : 'fa-user-friends'
-                      } me-1`}
+                      }`}
+                      aria-hidden="true"
                     />
-                    {post.access === 2 ? 'Público' : 'Conexões'}
                   </span>
                 </div>
               </div>
@@ -567,7 +557,7 @@ export const WallPostCard: React.FC<WallPostCardProps> = ({
               <div className="dropdown flex-shrink-0">
                 <button
                   type="button"
-                  className="sx-icon-btn"
+                  className="sx-icon-btn sx-svx-ellipsis-btn"
                   data-bs-toggle="dropdown"
                   aria-expanded="false"
                   aria-label="Opções da publicação"
@@ -695,10 +685,24 @@ export const WallPostCard: React.FC<WallPostCardProps> = ({
             <div className="mt-3">
               {(projectMeta ? projectMeta.cleanText : post.text) && (
                 <p
-                  className="mb-0"
-                  style={{ color: '#e2e8f0', whiteSpace: 'pre-line', fontSize: 15, lineHeight: 1.55 }}
+                  className="mb-0 sx-svx-post-text"
+                  style={{ whiteSpace: 'pre-line', fontSize: 15, lineHeight: 1.55 }}
                 >
-                  {projectMeta ? projectMeta.cleanText : post.text}
+                  {(projectMeta ? projectMeta.cleanText : post.text)
+                    .split(/(#[A-Za-zÀ-ÿ0-9_]+)/g)
+                    .map((part, i) =>
+                      /^#[A-Za-zÀ-ÿ0-9_]+$/.test(part) ? (
+                        <Link
+                          key={i}
+                          to={`/search?q=${encodeURIComponent(part)}`}
+                          className="sx-svx-hashtag"
+                        >
+                          {part}
+                        </Link>
+                      ) : (
+                        <React.Fragment key={i}>{part}</React.Fragment>
+                      )
+                    )}
                 </p>
               )}
               {projectMeta && (
@@ -870,8 +874,12 @@ export const WallPostCard: React.FC<WallPostCardProps> = ({
                   <>
                     <span className="sx-reaction-stack">
                       {activeReactionEntries.slice(0, 3).map(([key]) => (
-                        <span key={key} className="sx-reaction-dot" aria-hidden="true">
-                          {REACTION_META[key]?.icon}
+                        <span
+                          key={key}
+                          className={`sx-reaction-dot sx-reaction-dot--${key}`}
+                          aria-hidden="true"
+                        >
+                          <ReactionIcon type={key} size={18} />
                         </span>
                       ))}
                     </span>
@@ -895,15 +903,29 @@ export const WallPostCard: React.FC<WallPostCardProps> = ({
             </div>
           )}
 
-          {/* Facebook-style 3-Button Action Dock */}
+          {/* Symmetrical 3-Button Action Dock */}
           <div className="sx-post-actions mt-2">
             <div
               ref={reactionRef}
               className="sx-reaction-wrapper"
+              onMouseEnter={() => {
+                if (hoverTimerRef.current) window.clearTimeout(hoverTimerRef.current);
+                hoverTimerRef.current = window.setTimeout(() => {
+                  setReactionsOpen(true);
+                }, 260);
+              }}
+              onMouseLeave={() => {
+                if (hoverTimerRef.current) {
+                  window.clearTimeout(hoverTimerRef.current);
+                  hoverTimerRef.current = null;
+                }
+                setReactionsOpen(false);
+              }}
               onTouchStart={() => {
                 longPressTimerRef.current = window.setTimeout(() => {
                   setReactionsOpen(true);
-                }, 400);
+                  longPressTimerRef.current = null;
+                }, 380);
               }}
               onTouchEnd={() => {
                 if (longPressTimerRef.current) {
@@ -923,27 +945,31 @@ export const WallPostCard: React.FC<WallPostCardProps> = ({
                 role="menu"
                 aria-label="Reações disponíveis"
               >
-                {(
-                  Object.entries(REACTION_META) as [
-                    ReactionType,
-                    { icon: string; label: string },
-                  ][]
-                ).map(([rk, meta]) => (
-                  <button
-                    key={rk}
-                    type="button"
-                    className={`sx-reaction-choice ${activeViewerReaction === rk ? 'active' : ''}`}
-                    onClick={() => {
-                      setReactionsOpen(false);
-                      handleReact(rk);
-                    }}
-                    disabled={reacting}
-                    title={meta.label}
-                  >
-                    <span>{meta.icon}</span>
-                    <span className="d-none d-sm-inline">{meta.label}</span>
-                  </button>
-                ))}
+                {REACTION_PICKER_ORDER.map((rk) => {
+                  const meta = REACTION_META[rk];
+                  return (
+                    <button
+                      key={rk}
+                      type="button"
+                      role="menuitem"
+                      className={`sx-reaction-choice sx-reaction-choice--${rk} ${
+                        activeViewerReaction === rk ? 'active' : ''
+                      }`}
+                      onClick={() => {
+                        setReactionsOpen(false);
+                        handleReact(rk);
+                      }}
+                      disabled={reacting}
+                      title={meta.label}
+                      aria-label={meta.label}
+                    >
+                      <span className="sx-reaction-choice-icon" aria-hidden="true">
+                        <ReactionIcon type={rk} size={34} />
+                      </span>
+                      <span className="sx-reaction-choice-label">{meta.label}</span>
+                    </button>
+                  );
+                })}
               </div>
 
               <button
@@ -952,54 +978,55 @@ export const WallPostCard: React.FC<WallPostCardProps> = ({
                   activeViewerReaction ? 'reacted' : ''
                 }`}
                 onClick={() => {
-                  setReactionsOpen(false);
+                  if (reactionsOpen) {
+                    setReactionsOpen(false);
+                    return;
+                  }
                   handleReact(activeViewerReaction || 'like');
                 }}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  setReactionsOpen(true);
+                }}
                 disabled={reacting}
+                aria-label={
+                  activeViewerReaction && REACTION_META[activeViewerReaction]
+                    ? REACTION_META[activeViewerReaction].label
+                    : 'Curtir (segure ou passe o mouse para mais reações)'
+                }
               >
                 {activeViewerReaction && REACTION_META[activeViewerReaction] ? (
                   <>
-                    <span aria-hidden="true">{REACTION_META[activeViewerReaction].icon}</span>
+                    <span className="d-inline-flex align-items-center" aria-hidden="true">
+                      <ReactionIcon type={activeViewerReaction} size={20} />
+                    </span>
                     <span>{REACTION_META[activeViewerReaction].label}</span>
                   </>
                 ) : (
                   <>
-                    <i className="fa fa-thumbs-up" />
+                    <i className="fa-regular fa-thumbs-up" />
                     <span>Curtir</span>
                   </>
                 )}
-              </button>
-
-              <button
-                type="button"
-                className="sx-reaction-more-btn"
-                aria-label="Escolher outra reação"
-                aria-expanded={reactionsOpen}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setReactionsOpen((prev) => !prev);
-                }}
-              >
-                <i className="fa fa-chevron-up" style={{ fontSize: 10 }} />
               </button>
             </div>
 
             <button
               type="button"
-              className="sx-post-action-btn"
+              className="sx-post-action-btn sx-svx-action-sep"
               onClick={handleFocusComment}
             >
-              <i className="fa fa-comment" />
+              <i className="fa-regular fa-comment-dots" />
               <span>Comentar</span>
             </button>
 
             <button
               type="button"
-              className={`sx-post-action-btn ${copiedLink ? 'reacted' : ''}`}
+              className={`sx-post-action-btn sx-svx-action-sep ${copiedLink ? 'reacted' : ''}`}
               onClick={handleCopyPermalink}
             >
               <i className={`fa ${copiedLink ? 'fa-check' : 'fa-share'}`} />
-              <span>{copiedLink ? 'Copiado!' : 'Compartilhar'}</span>
+              <span>{copiedLink ? 'Copiado!' : 'Partilhar'}</span>
             </button>
           </div>
 

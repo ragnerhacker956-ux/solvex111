@@ -20,9 +20,9 @@ export const SearchPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const loadResults = useCallback(async () => {
+  const loadResults = useCallback(async (silent = false) => {
     if (!profile) return;
-    setLoading(true);
+    if (!silent) setLoading(true);
     setError(null);
     try {
       const [allUsers, groupsRes, enrichedPosts] = await Promise.all([
@@ -36,7 +36,7 @@ export const SearchPage: React.FC = () => {
     } catch (err) {
       setError(formatReadableError(err));
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [profile]);
 
@@ -190,7 +190,11 @@ export const SearchPage: React.FC = () => {
           </div>
         ) : (
           matchedPosts.map((item) => (
-            <WallPostCard key={item.post.id} item={item} onRefresh={loadResults} />
+            <WallPostCard
+              key={item.post.id}
+              item={item}
+              onRefresh={() => loadResults(true)}
+            />
           ))
         )
       ) : (

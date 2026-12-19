@@ -105,18 +105,34 @@ export const LandingPage: React.FC = () => {
               <span>Comunidades Privadas</span>
             </div>
 
-            <div className="d-flex flex-wrap align-items-center gap-2 gap-sm-3">
-              <Link to="/register" className="btn btn-primary px-4 py-2 text-nowrap fw-semibold flex-grow-1 flex-sm-grow-0 text-center">
-                <i className="fa fa-user-plus me-2" />
-                Criar Conta
+            <div className="d-flex flex-wrap align-items-center gap-3 mb-3">
+              <Link
+                to="/register"
+                className="btn btn-primary sx-cta-btn flex-grow-1 flex-sm-grow-0"
+              >
+                <i className="fa fa-user-plus" aria-hidden="true" />
+                <span>Criar Conta</span>
               </Link>
-              <Link to="/login" className="btn btn-secondary px-4 py-2 text-nowrap flex-grow-1 flex-sm-grow-0 text-center">
-                <i className="fa fa-right-to-bracket me-2" />
-                Entrar
+              <Link
+                to="/login"
+                className="btn btn-secondary sx-cta-btn flex-grow-1 flex-sm-grow-0"
+              >
+                <i className="fa fa-right-to-bracket" aria-hidden="true" />
+                <span>Entrar</span>
               </Link>
               <PWAInstallButton variant="hero" />
-              <Link to="/site/terms" className="btn btn-link text-secondary px-2 py-2 text-nowrap">
+            </div>
+            <div className="d-flex flex-wrap align-items-center gap-3 small">
+              <Link to="/site/about" className="sx-inline-link">
+                Sobre a Rede
+              </Link>
+              <span aria-hidden="true" className="text-secondary opacity-50">·</span>
+              <Link to="/site/terms" className="sx-inline-link">
                 Código de Ética
+              </Link>
+              <span aria-hidden="true" className="text-secondary opacity-50">·</span>
+              <Link to="/site/privacy" className="sx-inline-link">
+                Privacidade
               </Link>
             </div>
           </div>
@@ -238,11 +254,11 @@ export const LandingPage: React.FC = () => {
 
                 <p className="small mb-0 text-center" style={{ color: '#94a3b8', fontSize: 12 }}>
                   Ao acessar, você concorda com o{' '}
-                  <Link to="/site/terms" className="text-danger">
+                  <Link to="/site/terms" className="text-danger text-decoration-none">
                     Código de Conduta
                   </Link>{' '}
                   e a{' '}
-                  <Link to="/site/privacy" className="text-danger">
+                  <Link to="/site/privacy" className="text-danger text-decoration-none">
                     Privacidade
                   </Link>
                   .

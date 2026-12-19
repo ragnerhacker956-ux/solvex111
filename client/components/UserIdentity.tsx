@@ -13,7 +13,7 @@ interface UserAvatarProps {
 export const UserAvatar: React.FC<UserAvatarProps> = ({
   user,
   size = 40,
-  className = 'rounded object-fit-cover',
+  className = 'rounded-circle object-fit-cover',
   showOnlineText = false,
 }) => {
   const online = isUserOnline(user.lastActivity);

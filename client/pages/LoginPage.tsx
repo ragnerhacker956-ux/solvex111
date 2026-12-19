@@ -1119,11 +1119,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({ initialMode = 'login' }) =
                           />
                           <span>
                             Li e concordo com o{' '}
-                            <Link to="/site/terms" className="text-danger">
+                            <Link to="/site/terms" className="text-danger text-decoration-none fw-medium">
                               Código de Conduta e Ética
                             </Link>{' '}
                             e a{' '}
-                            <Link to="/site/privacy" className="text-danger">
+                            <Link to="/site/privacy" className="text-danger text-decoration-none fw-medium">
                               Política de Privacidade
                             </Link>
                             .

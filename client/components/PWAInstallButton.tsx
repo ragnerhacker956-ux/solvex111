@@ -252,12 +252,12 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
       <>
         <button
           type="button"
-          className="btn btn-secondary btn-sm d-inline-flex align-items-center gap-1 px-2 px-sm-3 text-nowrap"
+          className="btn btn-secondary btn-sm sx-topbar-cta sx-topbar-install-btn"
           title="Instalar App no Celular"
           aria-label="Instalar App no Celular"
           onClick={handleClick}
         >
-          <i className="fa fa-download text-danger" />
+          <i className="fa fa-download text-danger" aria-hidden="true" />
           <span className="d-sm-none">Instalar</span>
           <span className="d-none d-sm-inline">{buttonLabel}</span>
         </button>

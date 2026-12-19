@@ -55,7 +55,7 @@ export const HomePage: React.FC = () => {
       setIncomingReqs(
         reqData.incoming.map((r) => reqMap.get(r.fromUid)).filter((u): u is UserProfile => Boolean(u))
       );
-      setMembersList(allUsers.filter((u) => u.uid !== profile.uid).slice(0, 8));
+      setMembersList(allUsers.filter((u) => u.uid !== profile.uid).slice(0, 10));
       setGroups(groupsRes.groups.filter((g) => g.isMember));
     } catch (err) {
       setError(formatReadableError(err));
@@ -107,10 +107,10 @@ export const HomePage: React.FC = () => {
   const renderMobileDiscoveryRail = () => {
     if (membersList.length === 0) return null;
     return (
-      <section className="d-lg-none sx-card mb-3" aria-label="Pesquisadores na comunidade">
+      <section className="d-lg-none sx-card mb-3" aria-label="Pessoas na comunidade">
         <div className="sx-card-header d-flex justify-content-between align-items-center py-2 px-3">
-          <span className="small fw-semibold">Pesquisadores na Rede</span>
-          <Link to="/friends" className="small text-danger fw-semibold text-decoration-none">
+          <span className="small fw-semibold">Pessoas na rede</span>
+          <Link to="/friends" className="small text-danger fw-semibold">
             Ver todos
           </Link>
         </div>
@@ -122,22 +122,16 @@ export const HomePage: React.FC = () => {
                   <UserAvatar user={member} size={144} className="w-100 h-100 object-fit-cover" />
                 </Link>
                 <div className="p-2 d-flex flex-column gap-1 flex-grow-1 justify-content-between">
-                  <div className="min-w-0">
-                    <Link
-                      to={`/u/${member.username}`}
-                      className="small fw-semibold text-light d-block text-truncate text-decoration-none"
-                    >
-                      {member.fullname}
-                    </Link>
-                    <div className="mt-1">
-                      <RankBadge xp={member.xp} compact />
-                    </div>
-                  </div>
+                  <Link
+                    to={`/u/${member.username}`}
+                    className="small fw-semibold text-light d-block text-truncate"
+                  >
+                    {member.fullname}
+                  </Link>
                   <Link
                     to={`/messages/message/${member.username}`}
                     className="btn btn-secondary btn-sm w-100 mt-1"
                   >
-                    <i className="fa fa-envelope me-1" />
                     Mensagem
                   </Link>
                 </div>
@@ -153,56 +147,10 @@ export const HomePage: React.FC = () => {
 
   return (
     <div className="container-xl py-3 py-md-4">
-      <div className="row g-3 g-lg-4 align-items-start">
+      <div className="row g-4 align-items-start justify-content-center">
+        {/* Centered Facebook-style Feed Column */}
         <div className="col-12 col-lg-8">
-          <div className="mx-auto" style={{ maxWidth: 680 }}>
-            {/* Clean Feed Header & Scope Switcher */}
-            <div className="sx-feed-header mb-3">
-              <div className="d-flex align-items-baseline gap-2 min-w-0">
-                <h1 className="h5 mb-0 fw-semibold text-light text-truncate">Feed</h1>
-                {!loading && (
-                  <span className="small text-secondary tabular-nums text-nowrap">
-                    · {displayedPosts.length}{' '}
-                    {displayedPosts.length === 1 ? 'publicação' : 'publicações'}
-                  </span>
-                )}
-              </div>
-
-              <div className="sx-segmented sx-segmented-compact" role="tablist" aria-label="Modo de visualização do feed">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={feedScope === 'all'}
-                  className={`sx-seg-btn border-0 ${feedScope === 'all' ? 'active' : ''}`}
-                  style={{ backgroundColor: feedScope === 'all' ? undefined : 'transparent' }}
-                  onClick={() => setFeedScope('all')}
-                >
-                  Todos
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={feedScope === 'connections'}
-                  className={`sx-seg-btn border-0 ${feedScope === 'connections' ? 'active' : ''}`}
-                  style={{ backgroundColor: feedScope === 'connections' ? undefined : 'transparent' }}
-                  onClick={() => setFeedScope('connections')}
-                >
-                  Conexões
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={feedScope === 'code'}
-                  className={`sx-seg-btn border-0 ${feedScope === 'code' ? 'active' : ''}`}
-                  style={{ backgroundColor: feedScope === 'code' ? undefined : 'transparent' }}
-                  onClick={() => setFeedScope('code')}
-                >
-                  Com Código
-                </button>
-              </div>
-            </div>
-
-            {/* Post Composer First (Facebook-style flow) */}
+          <div className="mx-auto" style={{ maxWidth: 620 }}>
             <WallComposer
               wallType="user"
               wallOwnerUid={profile.uid}
@@ -210,42 +158,86 @@ export const HomePage: React.FC = () => {
               onPostCreated={loadFeed}
             />
 
-            {/* Single-row Category Filter Bar */}
-            <div
-              className="sx-segmented mb-3"
-              role="navigation"
-              aria-label="Filtrar publicações por área"
-            >
+            {/* Pill Filter Row (matching Solvex mobile reference) */}
+            <div className="sx-svx-filter-row mb-3" role="tablist" aria-label="Filtro do feed">
               <button
                 type="button"
-                className={`sx-seg-btn border-0 ${activeCategory === 'Todas' ? 'active' : ''}`}
-                style={{ backgroundColor: activeCategory === 'Todas' ? undefined : 'transparent' }}
-                onClick={() => setActiveCategory('Todas')}
+                role="tab"
+                aria-selected={feedScope === 'all'}
+                className={`sx-svx-pill ${feedScope === 'all' ? 'active' : ''}`}
+                onClick={() => setFeedScope('all')}
               >
-                Todas
+                <i className="fa fa-fire" aria-hidden="true" />
+                <span>Todos</span>
               </button>
-              {VALID_CATEGORIES.map((cat) => (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={feedScope === 'connections'}
+                className={`sx-svx-pill ${feedScope === 'connections' ? 'active' : ''}`}
+                onClick={() => setFeedScope('connections')}
+              >
+                <i className="fa fa-user-group" aria-hidden="true" />
+                <span>Conexões</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={feedScope === 'code'}
+                className={`sx-svx-pill ${feedScope === 'code' ? 'active' : ''}`}
+                onClick={() => setFeedScope('code')}
+              >
+                <i className="fa fa-code" aria-hidden="true" />
+                <span>Código</span>
+              </button>
+
+              <div className="dropdown flex-shrink-0">
                 <button
-                  key={cat}
                   type="button"
-                  className={`sx-seg-btn border-0 ${activeCategory === cat ? 'active' : ''}`}
-                  style={{ backgroundColor: activeCategory === cat ? undefined : 'transparent' }}
-                  onClick={() => setActiveCategory(cat)}
+                  className={`sx-svx-pill ${activeCategory !== 'Todas' ? 'active-subtle' : ''}`}
+                  data-bs-toggle="dropdown"
+                  aria-expanded="false"
+                  aria-label="Filtrar por área"
                 >
-                  {cat}
+                  <span className="text-truncate" style={{ maxWidth: 96 }}>
+                    {activeCategory === 'Todas' ? 'Mais' : activeCategory}
+                  </span>
+                  <i className="fa fa-chevron-down" style={{ fontSize: 10 }} aria-hidden="true" />
                 </button>
-              ))}
+                <ul className="dropdown-menu dropdown-menu-end sx-svx-cat-menu">
+                  <li>
+                    <button
+                      type="button"
+                      className={`dropdown-item ${activeCategory === 'Todas' ? 'active' : ''}`}
+                      onClick={() => setActiveCategory('Todas')}
+                    >
+                      Todas as áreas
+                    </button>
+                  </li>
+                  {VALID_CATEGORIES.map((cat) => (
+                    <li key={cat}>
+                      <button
+                        type="button"
+                        className={`dropdown-item ${activeCategory === cat ? 'active' : ''}`}
+                        onClick={() => setActiveCategory(cat)}
+                      >
+                        {cat}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </div>
 
-            {/* Urgent Connection Requests on Mobile */}
+            {/* Connection Requests on Mobile */}
             {incomingReqs.length > 0 && (
               <div className="d-lg-none sx-card mb-3">
                 <div className="sx-card-header d-flex justify-content-between align-items-center py-2 px-3">
                   <span className="small fw-semibold">
-                    Solicitações de Conexão ({incomingReqs.length})
+                    Solicitações ({incomingReqs.length})
                   </span>
-                  <Link to="/friends" className="small text-danger fw-semibold text-decoration-none">
-                    Gerenciar
+                  <Link to="/friends" className="small text-danger fw-semibold">
+                    Ver todas
                   </Link>
                 </div>
                 <div className="sx-card-body py-2 px-3">
@@ -253,12 +245,12 @@ export const HomePage: React.FC = () => {
                     <div
                       key={reqUser.uid}
                       className="d-flex flex-column gap-2 py-2 border-bottom"
-                      style={{ borderColor: 'rgba(226,232,240,0.08)' }}
+                      style={{ borderColor: 'rgba(226,232,240,0.07)' }}
                     >
                       <div className="d-flex align-items-center gap-2 min-w-0">
                         <UserAvatar
                           user={reqUser}
-                          size={38}
+                          size={40}
                           className="rounded-circle object-fit-cover flex-shrink-0"
                         />
                         <div className="min-w-0 flex-grow-1">
@@ -284,7 +276,7 @@ export const HomePage: React.FC = () => {
                           className="btn btn-secondary btn-sm flex-grow-1"
                           onClick={() => handleReject(reqUser)}
                         >
-                          Recusar
+                          Excluir
                         </button>
                       </div>
                     </div>
@@ -308,11 +300,11 @@ export const HomePage: React.FC = () => {
                         <div className="flex-grow-1">
                           <div
                             className="rounded mb-2 sx-skeleton"
-                            style={{ width: '42%', height: 12 }}
+                            style={{ width: '40%', height: 12 }}
                           />
                           <div
                             className="rounded sx-skeleton"
-                            style={{ width: '28%', height: 10 }}
+                            style={{ width: '24%', height: 10 }}
                           />
                         </div>
                       </div>
@@ -322,7 +314,7 @@ export const HomePage: React.FC = () => {
                       />
                       <div
                         className="rounded sx-skeleton"
-                        style={{ width: '68%', height: 12 }}
+                        style={{ width: '64%', height: 12 }}
                       />
                     </div>
                   </div>
@@ -335,10 +327,10 @@ export const HomePage: React.FC = () => {
                     <i className="fa fa-newspaper text-secondary mb-2" style={{ fontSize: 24 }} />
                     <p className="mb-3 text-secondary">
                       {feedScope === 'connections'
-                        ? 'Nenhuma publicação das suas conexões encontrada neste filtro.'
+                        ? 'Nenhuma publicação das suas conexões neste filtro.'
                         : feedScope === 'code'
-                          ? 'Nenhuma publicação com trecho de código encontrada nesta categoria.'
-                          : 'Nenhuma publicação encontrada nesta categoria ainda.'}
+                          ? 'Nenhuma publicação com código nesta área.'
+                          : 'Nenhuma publicação encontrada nesta área ainda.'}
                     </p>
                     {hasActiveFilter && (
                       <button
@@ -349,7 +341,7 @@ export const HomePage: React.FC = () => {
                           setFeedScope('all');
                         }}
                       >
-                        Limpar filtros e ver tudo
+                        Mostrar tudo
                       </button>
                     )}
                   </div>
@@ -370,158 +362,126 @@ export const HomePage: React.FC = () => {
           </div>
         </div>
 
-        {/* Desktop Right Sidebar */}
-        <div className="d-none d-lg-block col-lg-4">
-          <div className="sticky-lg-top" style={{ top: 76 }}>
+        {/* Calm Borderless Facebook-style Right Rail (Desktop) */}
+        <aside className="d-none d-lg-block col-lg-4" aria-label="Atalhos e contatos">
+          <div className="sticky-lg-top sx-fb-right-rail" style={{ top: 76 }}>
             {incomingReqs.length > 0 && (
-              <div className="sx-card mb-3">
-                <div className="sx-card-header d-flex justify-content-between align-items-center">
-                  <span>Solicitações de Conexão</span>
-                  <span className="tabular-nums small text-danger fw-semibold">
-                    {incomingReqs.length}
-                  </span>
+              <section className="sx-fb-rail-section">
+                <div className="sx-fb-rail-head">
+                  <span>Solicitações</span>
+                  <Link to="/friends" className="small text-danger fw-semibold">
+                    Ver todas
+                  </Link>
                 </div>
-                <div className="sx-card-body py-2">
-                  {incomingReqs.map((reqUser) => (
-                    <div
-                      key={reqUser.uid}
-                      className="d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 border-bottom"
-                      style={{ borderColor: 'rgba(226,232,240,0.08)' }}
+                {incomingReqs.slice(0, 3).map((reqUser) => (
+                  <div key={reqUser.uid} className="sx-fb-rail-request">
+                    <Link
+                      to={`/u/${reqUser.username}`}
+                      className="d-flex align-items-center gap-2 min-w-0 mb-2"
                     >
-                      <div className="d-flex align-items-center gap-2 overflow-hidden min-w-0">
-                        <UserAvatar user={reqUser} size={38} />
-                        <div className="overflow-hidden min-w-0">
-                          <Link
-                            to={`/u/${reqUser.username}`}
-                            className="fw-semibold small d-block text-truncate text-light"
-                          >
-                            {reqUser.fullname}
-                          </Link>
-                          <RankBadge xp={reqUser.xp} compact />
-                        </div>
-                      </div>
-                      <div className="d-flex gap-1 flex-shrink-0">
-                        <button
-                          type="button"
-                          className="btn btn-primary btn-sm"
-                          onClick={() => handleAccept(reqUser)}
-                        >
-                          Aceitar
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-secondary btn-sm"
-                          onClick={() => handleReject(reqUser)}
-                        >
-                          Recusar
-                        </button>
-                      </div>
+                      <UserAvatar user={reqUser} size={40} />
+                      <span className="small fw-semibold text-light text-truncate">
+                        {reqUser.fullname}
+                      </span>
+                    </Link>
+                    <div className="d-flex gap-2">
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm flex-grow-1"
+                        onClick={() => handleAccept(reqUser)}
+                      >
+                        Confirmar
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm flex-grow-1"
+                        onClick={() => handleReject(reqUser)}
+                      >
+                        Excluir
+                      </button>
                     </div>
-                  ))}
-                </div>
-              </div>
+                  </div>
+                ))}
+                <div className="sx-fb-sidebar-divider" />
+              </section>
             )}
 
-            <div className="sx-card mb-3">
-              <div className="sx-card-header d-flex justify-content-between align-items-center">
-                <span>Pesquisadores na Rede</span>
-                <Link to="/friends" className="small text-danger fw-semibold text-decoration-none">
-                  Ver todos
-                </Link>
-              </div>
-              <div className="sx-card-body py-2">
-                {membersList.length === 0 ? (
-                  <p className="small mb-0 py-2" style={{ color: '#94a3b8' }}>
-                    Nenhum outro membro registrado ainda.
-                  </p>
-                ) : (
-                  membersList.slice(0, 6).map((ou) => (
-                    <div
-                      key={ou.uid}
-                      className="d-flex align-items-center justify-content-between gap-2 py-2 border-bottom"
-                      style={{ borderColor: 'rgba(226,232,240,0.06)' }}
-                    >
-                      <div className="d-flex align-items-center gap-2 overflow-hidden min-w-0">
-                        <UserAvatar user={ou} size={34} />
-                        <div className="overflow-hidden min-w-0">
-                          <Link
-                            to={`/u/${ou.username}`}
-                            className="small fw-semibold d-block text-truncate text-light"
-                          >
-                            {ou.fullname}
-                          </Link>
-                          <RankBadge xp={ou.xp} compact />
-                        </div>
-                      </div>
-                      <Link
-                        to={`/messages/message/${ou.username}`}
-                        className="btn btn-secondary btn-sm flex-shrink-0"
-                        title="Enviar mensagem"
-                        aria-label={`Enviar mensagem para ${ou.fullname}`}
-                      >
-                        <i className="fa fa-envelope" />
-                      </Link>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
-
-            <div className="sx-card">
-              <div className="sx-card-header d-flex justify-content-between align-items-center">
-                <span>Minhas Comunidades</span>
-                <Link to="/groups/add" className="small text-danger fw-semibold text-decoration-none">
+            <section className="sx-fb-rail-section">
+              <div className="sx-fb-rail-head">
+                <span>Suas comunidades</span>
+                <Link to="/groups/add" className="small text-danger fw-semibold">
                   Criar
                 </Link>
               </div>
-              <div className="sx-card-body py-2">
-                {groupInvites.length > 0 && (
-                  <Link
-                    to="/groups/all"
-                    className="d-flex align-items-center justify-content-between py-2 mb-1 border-bottom small text-danger fw-semibold text-decoration-none"
-                    style={{ borderColor: 'rgba(226,232,240,0.08)' }}
-                  >
-                    <span>Convites privados pendentes</span>
-                    <span className="tabular-nums">{groupInvites.length}</span>
-                  </Link>
-                )}
-                {groups.length === 0 ? (
-                  <p className="small mb-0 py-2" style={{ color: '#94a3b8' }}>
-                    Você participa apenas das comunidades fechadas para as quais foi convidado ou
-                    criou.
-                  </p>
-                ) : (
-                  groups.map((grp) => (
-                    <div
-                      key={grp.id}
-                      className="d-flex align-items-center justify-content-between gap-2 py-2 border-bottom"
-                      style={{ borderColor: 'rgba(226,232,240,0.06)' }}
-                    >
-                      <div className="overflow-hidden min-w-0 me-2">
-                        <Link
-                          to={`/group/${grp.id}`}
-                          className="fw-semibold small d-block text-truncate text-light"
-                        >
-                          <i className="fa fa-lock me-1 text-secondary" style={{ fontSize: 11 }} />
-                          {grp.title}
-                        </Link>
-                        <span className="tabular-nums" style={{ fontSize: 12, color: '#94a3b8' }}>
-                          {grp.membersCount} membro{grp.membersCount === 1 ? '' : 's'}
-                        </span>
+              {groupInvites.length > 0 && (
+                <Link to="/groups/all" className="sx-fb-rail-row text-danger fw-semibold">
+                  <span className="sx-fb-rail-icon">
+                    <i className="fa fa-envelope-open-text text-danger" aria-hidden="true" />
+                  </span>
+                  <span className="flex-grow-1 text-truncate">Convites pendentes</span>
+                  <span className="tabular-nums small">{groupInvites.length}</span>
+                </Link>
+              )}
+              {groups.length === 0 ? (
+                <p className="small text-secondary px-2 mb-0">
+                  Você ainda não participa de nenhuma comunidade.
+                </p>
+              ) : (
+                groups.slice(0, 5).map((grp) => (
+                  <Link key={grp.id} to={`/group/${grp.id}`} className="sx-fb-rail-row">
+                    <span className="sx-fb-rail-icon">
+                      <i className="fa fa-lock" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0 flex-grow-1">
+                      <div className="small fw-semibold text-light text-truncate">{grp.title}</div>
+                      <div className="text-secondary tabular-nums" style={{ fontSize: 12 }}>
+                        {grp.membersCount} membro{grp.membersCount === 1 ? '' : 's'}
                       </div>
-                      <Link
-                        to={`/group/${grp.id}`}
-                        className="btn btn-secondary btn-sm flex-shrink-0"
-                      >
-                        Abrir
-                      </Link>
                     </div>
-                  ))
-                )}
+                  </Link>
+                ))
+              )}
+            </section>
+
+            <div className="sx-fb-sidebar-divider" />
+
+            <section className="sx-fb-rail-section">
+              <div className="sx-fb-rail-head">
+                <span>Contatos</span>
+                <Link to="/friends" className="small text-secondary">
+                  Ver todos
+                </Link>
               </div>
-            </div>
+              {membersList.length === 0 ? (
+                <p className="small text-secondary px-2 mb-0">
+                  Nenhum outro membro registrado ainda.
+                </p>
+              ) : (
+                membersList.slice(0, 8).map((ou) => (
+                  <div key={ou.uid} className="sx-fb-rail-row sx-fb-contact-row">
+                    <Link
+                      to={`/u/${ou.username}`}
+                      className="d-flex align-items-center gap-3 min-w-0 flex-grow-1"
+                    >
+                      <UserAvatar user={ou} size={36} />
+                      <span className="small fw-medium text-light text-truncate">
+                        {ou.fullname}
+                      </span>
+                    </Link>
+                    <Link
+                      to={`/messages/message/${ou.username}`}
+                      className="sx-fb-contact-msg"
+                      title={`Mensagem para ${ou.fullname}`}
+                      aria-label={`Mensagem para ${ou.fullname}`}
+                    >
+                      <i className="fa fa-comment-dots" aria-hidden="true" />
+                    </Link>
+                  </div>
+                ))
+              )}
+            </section>
           </div>
-        </div>
+        </aside>
       </div>
     </div>
   );

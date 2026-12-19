@@ -40,6 +40,7 @@ export const MessagesPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
 
   const scrollRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const typingExpireTimerRef = useRef<number | null>(null);
   const lastTypingEmitRef = useRef<number>(0);
@@ -93,7 +94,6 @@ export const MessagesPage: React.FC = () => {
     [activeConversationId, conversations]
   );
 
-  const activeConversationExists = Boolean(activeConversation);
   const activeUnreadCount = useMemo(() => {
     if (!profile || !activeConversation) return 0;
     return activeConversation.participantA === profile.uid
@@ -346,6 +346,11 @@ export const MessagesPage: React.FC = () => {
 
   if (!profile) return null;
 
+  const focusSearch = () => {
+    setMobileView('list');
+    window.setTimeout(() => searchInputRef.current?.focus(), 60);
+  };
+
   const handleTextChange = (nextVal: string) => {
     setMessageText(nextVal);
     emitTypingEvent(nextVal.trim().length > 0);
@@ -395,42 +400,94 @@ export const MessagesPage: React.FC = () => {
   };
 
   return (
-    <div className="container-xl px-2 px-md-3 py-2 py-md-4">
+    <div className="container-xl px-2 px-md-3 py-2 py-md-4 sx-msg-page">
       {error && <div className="alert alert-danger py-2 small mb-2 mb-md-3">{error}</div>}
-      <div className="sx-card sx-messages-card overflow-hidden">
-        <div className="row g-0">
+      <div className="sx-msg-shell">
+        <div className="row g-0 sx-msg-grid">
           <div
-            className={`col-12 col-md-4 border-end min-w-0 ${
-              mobileView === 'chat' ? 'd-none d-md-block' : 'd-block'
+            className={`col-12 col-md-5 col-lg-4 min-w-0 sx-msg-sidebar ${
+              mobileView === 'chat' ? 'd-none d-md-flex' : 'd-flex'
             }`}
-            style={{ borderColor: 'rgba(226,232,240,0.09)' }}
           >
-            <div className="sx-card-header d-flex align-items-center justify-content-between">
-              <span>Conversas</span>
-              <span className="small tabular-nums text-secondary">{filteredConversationRows.length}</span>
-            </div>
-            <div className="p-2 border-bottom" style={{ borderColor: 'rgba(226,232,240,0.08)' }}>
-              <div className="position-relative">
-                <i
-                  className="fa fa-search position-absolute top-50 translate-middle-y text-secondary"
-                  style={{ left: 12, fontSize: 12 }}
-                />
-                <input
-                  type="search"
-                  className="form-control form-control-sm ps-5"
-                  style={{ borderRadius: 999 }}
-                  placeholder="Buscar pesquisador..."
-                  value={partnerSearch}
-                  onChange={(e) => setPartnerSearch(e.target.value)}
-                />
+            {/* Header Row */}
+            <div className="sx-msg-head">
+              <div className="d-flex align-items-center gap-2 min-w-0">
+                <i className="fa-regular fa-comment-dots text-light sx-msg-head-icon" aria-hidden="true" />
+                <h1 className="sx-msg-title mb-0">Mensagens</h1>
               </div>
+              <button
+                type="button"
+                className="sx-icon-btn sx-svx-ellipsis-btn"
+                title="Nova conversa"
+                aria-label="Nova conversa"
+                onClick={focusSearch}
+              >
+                <i className="fa-regular fa-pen-to-square" style={{ fontSize: 19 }} aria-hidden="true" />
+              </button>
             </div>
-            <div
-              className="list-group list-group-flush"
-              style={{ maxHeight: 'min(520px, 66dvh)', overflowY: 'auto' }}
-            >
+
+            {/* Search Capsule */}
+            <div className="sx-msg-search-wrap">
+              <i className="fa fa-search sx-msg-search-icon" aria-hidden="true" />
+              <input
+                ref={searchInputRef}
+                type="search"
+                className="sx-msg-search-input"
+                placeholder="Pesquisar conversas..."
+                aria-label="Pesquisar conversas"
+                value={partnerSearch}
+                onChange={(e) => setPartnerSearch(e.target.value)}
+              />
+            </div>
+
+            {/* Quick Active Contacts Strip (strictly real users) */}
+            <div className="sx-msg-stories" aria-label="Membros rápidos">
+              <Link to="/groups/add" className="sx-msg-story-item">
+                <span className="sx-msg-story-circle sx-msg-story-plus">
+                  <i className="fa fa-plus" aria-hidden="true" />
+                </span>
+                <span className="sx-msg-story-label">Criar Grupo</span>
+              </Link>
+
+              <Link to={`/u/${profile.username}`} className="sx-msg-story-item">
+                <span className="sx-msg-story-ring sx-msg-story-ring--blue">
+                  <UserAvatar user={profile} size={50} />
+                </span>
+                <span className="sx-msg-story-label">Seu perfil</span>
+              </Link>
+
+              {conversationRows.slice(0, 6).map((row, idx) => (
+                <Link
+                  key={row.user.uid}
+                  to={`/messages/message/${row.user.username}`}
+                  onClick={() => setMobileView('chat')}
+                  className="sx-msg-story-item"
+                >
+                  <span
+                    className={`sx-msg-story-ring ${
+                      row.unread > 0 || idx === 0
+                        ? 'sx-msg-story-ring--crimson'
+                        : 'sx-msg-story-ring--blue'
+                    }`}
+                  >
+                    <UserAvatar user={row.user} size={50} />
+                  </span>
+                  <span className="sx-msg-story-label">{row.user.firstName}</span>
+                </Link>
+              ))}
+
+              <Link to="/friends" className="sx-msg-story-item">
+                <span className="sx-msg-story-circle sx-msg-story-more">
+                  <i className="fa fa-ellipsis" aria-hidden="true" />
+                </span>
+                <span className="sx-msg-story-label">Mais</span>
+              </Link>
+            </div>
+
+            {/* Conversation Cards Stack */}
+            <div className="sx-msg-list">
               {filteredConversationRows.length === 0 ? (
-                <div className="p-4 text-center small text-secondary">
+                <div className="sx-msg-empty">
                   {conversationRows.length === 0
                     ? 'Nenhum outro membro disponível para conversar ainda.'
                     : 'Nenhum pesquisador encontrado para essa busca.'}
@@ -444,45 +501,61 @@ export const MessagesPage: React.FC = () => {
                       key={conv.user.uid}
                       to={`/messages/message/${conv.user.username}`}
                       onClick={() => setMobileView('chat')}
-                      className={`list-group-item list-group-item-action d-flex align-items-center justify-content-between py-3 ${
-                        isActive ? 'active' : ''
-                      }`}
+                      className={`sx-msg-row ${isActive ? 'active' : ''}`}
                     >
-                      <div className="d-flex align-items-center gap-2 overflow-hidden min-w-0">
-                        <UserAvatar
-                          user={conv.user}
-                          size={42}
-                          className="rounded-circle object-fit-cover"
-                        />
-                        <div className="overflow-hidden min-w-0">
-                          <div className="fw-semibold small text-truncate text-light">
+                      <UserAvatar
+                        user={conv.user}
+                        size={48}
+                        className="rounded-circle object-fit-cover flex-shrink-0"
+                      />
+                      <div className="sx-msg-row-body">
+                        <div className="sx-msg-row-top">
+                          <span className="sx-msg-row-name text-truncate">
                             {conv.user.fullname}
-                          </div>
+                          </span>
+                          {conv.updatedAt > 0 && (
+                            <span className="sx-msg-row-time tabular-nums">
+                              {friendlyTime(conv.updatedAt)}
+                            </span>
+                          )}
+                        </div>
+                        <div className="sx-msg-row-bottom">
                           {showTypingInList ? (
-                            <div className="small text-truncate sx-typing-status">
+                            <span className="sx-msg-row-preview sx-typing-status text-truncate">
                               Digitando...
-                            </div>
+                            </span>
                           ) : (
-                            <div className="small text-truncate" style={{ color: '#94a3b8' }}>
+                            <span className="sx-msg-row-preview text-truncate">
                               {formatChatPreview(conv.lastMessage) || 'Iniciar conversa'}
-                            </div>
+                            </span>
+                          )}
+                          {conv.unread > 0 && (
+                            <span className="sx-msg-unread-badge tabular-nums">
+                              {conv.unread}
+                            </span>
                           )}
                         </div>
                       </div>
-                      {conv.unread > 0 && (
-                        <span className="sx-notif-count position-static flex-shrink-0">
-                          {conv.unread}
-                        </span>
-                      )}
                     </Link>
                   );
                 })
               )}
             </div>
+
+            {/* Mobile Floating New Message Button */}
+            <button
+              type="button"
+              className="sx-msg-fab d-md-none"
+              aria-label="Nova conversa"
+              title="Nova conversa"
+              onClick={focusSearch}
+            >
+              <i className="fa-regular fa-comment-dots" aria-hidden="true" />
+            </button>
           </div>
 
           <div
-            className={`col-12 col-md-8 flex-column justify-content-between min-w-0 sx-messages-chat-pane ${
+            className={`col-12 col-md-7 col-lg-8 flex-column justify-content-between min-w-0 sx-messages-chat-pane ${
               mobileView === 'list' ? 'd-none d-md-flex' : 'd-flex'
             }`}
           >

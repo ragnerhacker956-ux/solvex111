@@ -349,119 +349,112 @@ export const LabPage: React.FC<LabPageProps> = ({ initialTab = 'missions' }) => 
     <div className="container-xl py-3 py-md-4">
       {/* Header Card */}
       <div className="sx-card mb-3">
-        <div className="sx-card-body py-3">
-          <div className="d-flex flex-wrap align-items-center justify-content-between gap-3">
-            <div>
+        <div className="sx-card-body py-3 px-3">
+          <div className="d-flex align-items-start justify-content-between gap-2 mb-2 mb-md-3">
+            <div className="min-w-0">
               <div className="d-flex align-items-center gap-2 mb-1">
-                <i className="fa fa-terminal text-danger" />
-                <h1 className="h4 mb-0">Laboratório Prático</h1>
+                <i className="fa fa-terminal text-danger" aria-hidden="true" />
+                <h1 className="h5 h4-md mb-0 text-truncate">Laboratório Prático</h1>
               </div>
               <p className="small mb-0 d-none d-sm-block" style={{ color: '#94a3b8' }}>
                 Aprenda na prática com missões guiadas no terminal, alvos simulados e scripts de defesa.
               </p>
             </div>
 
-            <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 w-100 w-md-auto">
-              <div style={{ minWidth: 0, flex: '1 1 180px', maxWidth: 280 }}>
-                <div className="d-flex justify-content-between align-items-center small mb-1">
-                  <span className="tabular-nums fw-semibold text-light">
-                    {done.length * 20} XP
-                  </span>
-                  <span className="tabular-nums text-secondary">
-                    {done.length}/{LAB_MISSIONS.length} missões ({progressPct}%)
-                  </span>
-                </div>
-                <div
-                  className="rounded-pill overflow-hidden"
-                  style={{ height: 7, background: 'rgba(226,232,240,0.08)' }}
-                >
-                  <div
-                    className="sx-rank-progress-fill"
-                    style={{
-                      width: `${progressPct}%`,
-                      height: '100%',
-                      background: 'linear-gradient(90deg, #991b1b, #dc2626, #f87171)',
-                    }}
-                  />
-                </div>
-              </div>
-
-              {confirmReset ? (
-                <div className="d-flex align-items-center gap-2">
-                  <button type="button" className="btn btn-danger btn-sm" onClick={handleReset}>
-                    Confirmar reinício
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    onClick={() => setConfirmReset(false)}
-                  >
-                    Cancelar
-                  </button>
-                </div>
-              ) : (
+            {confirmReset ? (
+              <div className="d-flex align-items-center gap-1 flex-shrink-0">
+                <button type="button" className="btn btn-danger btn-sm" onClick={handleReset}>
+                  Confirmar
+                </button>
                 <button
                   type="button"
                   className="btn btn-secondary btn-sm"
-                  onClick={() => setConfirmReset(true)}
+                  onClick={() => setConfirmReset(false)}
                 >
-                  <i className="fa fa-rotate-left me-1" />
-                  Recomeçar
+                  Cancelar
                 </button>
-              )}
+              </div>
+            ) : (
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm sx-lab-reset-btn flex-shrink-0"
+                onClick={() => setConfirmReset(true)}
+              >
+                <i className="fa fa-rotate-left me-1" aria-hidden="true" />
+                <span>Recomeçar</span>
+              </button>
+            )}
+          </div>
+
+          <div className="sx-lab-progress-wrap mb-3">
+            <div className="d-flex justify-content-between align-items-center small mb-1 gap-2">
+              <span className="tabular-nums fw-semibold text-light">
+                {done.length * 20} XP
+              </span>
+              <span className="tabular-nums text-secondary">
+                {done.length}/{LAB_MISSIONS.length} missões ({progressPct}%)
+              </span>
+            </div>
+            <div
+              className="rounded-pill overflow-hidden"
+              style={{ height: 6, background: 'rgba(226,232,240,0.08)' }}
+            >
+              <div
+                className="sx-rank-progress-fill"
+                style={{
+                  width: `${progressPct}%`,
+                  height: '100%',
+                  background: 'linear-gradient(90deg, #991b1b, #dc2626, #f87171)',
+                }}
+              />
             </div>
           </div>
 
-          <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3 pt-3 border-top border-secondary border-opacity-25">
-            <div className="sx-segmented" role="tablist" aria-label="Áreas do Laboratório">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab === 'missions'}
-                className={`sx-seg-btn border-0 ${tab === 'missions' ? 'active' : ''}`}
-                style={{ backgroundColor: tab === 'missions' ? undefined : 'transparent' }}
-                onClick={() => setTab('missions')}
-              >
-                <i className="fa fa-terminal me-2" />
-                Missões
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab === 'sandbox'}
-                className={`sx-seg-btn border-0 ${tab === 'sandbox' ? 'active' : ''}`}
-                style={{ backgroundColor: tab === 'sandbox' ? undefined : 'transparent' }}
-                onClick={() => setTab('sandbox')}
-              >
-                <i className="fa fa-crosshairs me-2" />
-                Alvos &amp; Falhas
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab === 'scripts'}
-                className={`sx-seg-btn border-0 ${tab === 'scripts' ? 'active' : ''}`}
-                style={{ backgroundColor: tab === 'scripts' ? undefined : 'transparent' }}
-                onClick={() => setTab('scripts')}
-              >
-                <i className="fa fa-code me-2" />
-                Scripts
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab === 'guide'}
-                className={`sx-seg-btn border-0 ${tab === 'guide' ? 'active' : ''}`}
-                style={{ backgroundColor: tab === 'guide' ? undefined : 'transparent' }}
-                onClick={() => {
-                  setHighlightGuide(null);
-                  setTab('guide');
-                }}
-              >
-                <i className="fa fa-book-open me-2" />
-                Guia
-              </button>
-            </div>
+          <div className="sx-lab-tabs" role="tablist" aria-label="Áreas do Laboratório">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'missions'}
+              className={`sx-lab-tab-btn ${tab === 'missions' ? 'active' : ''}`}
+              onClick={() => setTab('missions')}
+            >
+              <i className="fa fa-terminal" aria-hidden="true" />
+              <span>Missões</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'sandbox'}
+              className={`sx-lab-tab-btn ${tab === 'sandbox' ? 'active' : ''}`}
+              onClick={() => setTab('sandbox')}
+            >
+              <i className="fa fa-crosshairs" aria-hidden="true" />
+              <span className="d-none d-sm-inline">Alvos &amp; Falhas</span>
+              <span className="d-inline d-sm-none">Alvos</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'scripts'}
+              className={`sx-lab-tab-btn ${tab === 'scripts' ? 'active' : ''}`}
+              onClick={() => setTab('scripts')}
+            >
+              <i className="fa fa-code" aria-hidden="true" />
+              <span>Scripts</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'guide'}
+              className={`sx-lab-tab-btn ${tab === 'guide' ? 'active' : ''}`}
+              onClick={() => {
+                setHighlightGuide(null);
+                setTab('guide');
+              }}
+            >
+              <i className="fa fa-book-open" aria-hidden="true" />
+              <span>Guia</span>
+            </button>
           </div>
         </div>
       </div>
@@ -522,20 +515,21 @@ export const LabPage: React.FC<LabPageProps> = ({ initialTab = 'missions' }) => 
           <div className="col-12 col-lg-8">
             {mode === 'lesson' ? (
               <div key={`lesson-${cur}`} className="sx-card sx-page-enter">
-                <div className="sx-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-                  <span className="text-danger fw-semibold">
+                <div className="sx-card-header d-flex flex-nowrap justify-content-between align-items-center gap-2 py-2 px-3">
+                  <span className="text-danger fw-semibold small text-truncate min-w-0">
                     Aula · {activeMission.track} · {activeMission.level}
                   </span>
                   <button
                     type="button"
-                    className="btn btn-secondary btn-sm"
+                    className="btn btn-secondary btn-sm flex-shrink-0 sx-lab-guide-btn"
                     onClick={() => {
                       setHighlightGuide(activeMission.guia);
                       setTab('guide');
                     }}
                   >
-                    <i className="fa fa-book-open me-1" />
-                    Abrir no Guia
+                    <i className="fa fa-book-open me-1" aria-hidden="true" />
+                    <span className="d-none d-sm-inline">Abrir no Guia</span>
+                    <span className="d-inline d-sm-none">Guia</span>
                   </button>
                 </div>
                 <div className="sx-card-body">

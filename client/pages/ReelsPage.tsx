@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { RankBadge, UserAvatar } from '../components/UserIdentity';
+import { RankBadge, RankStars, UserAvatar } from '../components/UserIdentity';
+import { getRankInfo } from '../lib/ranks';
 import { ReportModal } from '../components/ReportModal';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -22,6 +23,17 @@ import type { EnrichedPost, PostCategory } from '../types/solvex';
 
 type ReelsMode = 'foryou' | 'top' | 'mine';
 type InspectorTab = 'comments' | 'code';
+
+const CATEGORY_ICONS: Record<string, string> = {
+  Todos: '',
+  Geral: 'fa-globe',
+  'Pentest Web': 'fa-user-secret',
+  'AppSec & Código': 'fa-code',
+  'Red Team': 'fa-skull-crossbones',
+  'Blue Team & Defesa': 'fa-shield-halved',
+  'CTF & Write-up': 'fa-flag',
+  'Bug Bounty': 'fa-bug',
+};
 
 function formatVideoDurationLabel(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds <= 0) return '';
@@ -262,13 +274,21 @@ export const ReelsPage: React.FC = () => {
     );
     try {
       await togglePostReaction(item.post.id, 'like');
-      const fresh = await fetchPostById(item.post.id);
-      if (fresh) {
-        setReels((prev) => prev.map((r) => (r.post.id === fresh.post.id ? fresh : r)));
-      }
     } catch (err) {
+      setReels((prev) =>
+        prev.map((r) => {
+          if (r.post.id !== item.post.id) return r;
+          return {
+            ...r,
+            viewerReaction: item.viewerReaction,
+            post: {
+              ...r.post,
+              likesCount: item.post.likesCount,
+            },
+          };
+        })
+      );
       setError(formatReadableError(err));
-      loadReels().catch(() => undefined);
     }
   };
 
@@ -567,81 +587,69 @@ export const ReelsPage: React.FC = () => {
   );
 
   return (
-    <div className="container-xl py-2 py-md-4">
-      {/* Compact Header Toolbar */}
-      <div className="sx-card mb-2 mb-md-3">
-        <div className="sx-card-body py-2 py-md-3">
-          <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
-            <div className="d-flex align-items-center gap-2 min-w-0">
-              <i className="fa fa-clapperboard text-danger" />
-              <h1 className="h5 fw-bold text-light mb-0">Reels</h1>
-              <span className="small text-secondary tabular-nums">
-                · {displayedReels.length}
-              </span>
-            </div>
+    <div className="container-xl px-2 px-md-3 py-2 py-md-4 sx-reels-page">
+      {/* Row 1: Sleek Mode & Upload Capsules */}
+      <div className="sx-reel-nav-pills mb-2" role="tablist" aria-label="Modos de Reels">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === 'foryou'}
+          className={`sx-reel-mode-pill ${mode === 'foryou' ? 'active' : ''}`}
+          onClick={() => setMode('foryou')}
+        >
+          <i className="fa fa-fire" aria-hidden="true" />
+          <span>Para Você</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === 'top'}
+          className={`sx-reel-mode-pill ${mode === 'top' ? 'active' : ''}`}
+          onClick={() => setMode('top')}
+        >
+          <i className="fa fa-chart-line" aria-hidden="true" />
+          <span>Em Alta</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === 'mine'}
+          className={`sx-reel-mode-pill ${mode === 'mine' ? 'active' : ''}`}
+          onClick={() => setMode('mine')}
+        >
+          <i className="fa-regular fa-user" aria-hidden="true" />
+          <span>Meus</span>
+        </button>
+        <button
+          type="button"
+          className="sx-reel-mode-pill sx-reel-upload-pill ms-auto"
+          onClick={() => {
+            setUploadError(null);
+            setUploadOpen(true);
+          }}
+        >
+          <i className="fa fa-plus" aria-hidden="true" />
+          <span>Enviar</span>
+        </button>
+      </div>
 
-            <div className="d-flex align-items-center gap-2 flex-grow-1 flex-md-grow-0 justify-content-end min-w-0">
-              <div className="sx-segmented">
-                <button
-                  type="button"
-                  className={`sx-seg-btn border-0 ${mode === 'foryou' ? 'active' : ''}`}
-                  style={{ backgroundColor: mode === 'foryou' ? undefined : 'transparent' }}
-                  onClick={() => setMode('foryou')}
-                >
-                  Para Você
-                </button>
-                <button
-                  type="button"
-                  className={`sx-seg-btn border-0 ${mode === 'top' ? 'active' : ''}`}
-                  style={{ backgroundColor: mode === 'top' ? undefined : 'transparent' }}
-                  onClick={() => setMode('top')}
-                >
-                  Em Alta
-                </button>
-                <button
-                  type="button"
-                  className={`sx-seg-btn border-0 ${mode === 'mine' ? 'active' : ''}`}
-                  style={{ backgroundColor: mode === 'mine' ? undefined : 'transparent' }}
-                  onClick={() => setMode('mine')}
-                >
-                  Meus
-                </button>
-              </div>
-
-              <button
-                type="button"
-                className="btn btn-primary btn-sm px-2 px-sm-3 d-inline-flex align-items-center gap-1 flex-shrink-0"
-                onClick={() => {
-                  setUploadError(null);
-                  setUploadOpen(true);
-                }}
-              >
-                <i className="fa fa-plus" />
-                <span className="d-none d-sm-inline">Enviar Reel</span>
-                <span className="d-sm-none">Enviar</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="sx-hscroll pb-0">
-            {['Todos', ...VALID_CATEGORIES].map((cat) => {
-              const active = categoryFilter === cat;
-              return (
-                <button
-                  key={cat}
-                  type="button"
-                  className={`btn btn-sm flex-shrink-0 ${
-                    active ? 'btn-primary' : 'btn-secondary'
-                  }`}
-                  style={{ borderRadius: 999, paddingInline: 12, minHeight: 34 }}
-                  onClick={() => setCategoryFilter(cat)}
-                >
-                  {cat}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+      {/* Row 2: Category Pill Chips */}
+      <div className="sx-reel-cat-pills mb-3">
+        {['Todos', ...VALID_CATEGORIES].map((cat) => {
+          const active = categoryFilter === cat;
+          const icon = CATEGORY_ICONS[cat];
+          return (
+            <button
+              key={cat}
+              type="button"
+              className={`sx-reel-cat-pill ${active ? 'active' : ''}`}
+              onClick={() => setCategoryFilter(cat)}
+            >
+              {icon && <i className={`fa ${icon}`} aria-hidden="true" />}
+              <span>{cat}</span>
+            </button>
+          );
+        })}
       </div>
 
       {error && <div className="alert alert-danger py-2 small mb-3">{error}</div>}
@@ -743,30 +751,121 @@ export const ReelsPage: React.FC = () => {
 
                     <div className="sx-reel-scrim" />
 
-                    {/* Top HUD */}
-                    <div className="sx-reel-top-hud">
-                      <div
-                        className="px-2 py-1 rounded-3 small fw-semibold tabular-nums"
-                        style={{
-                          backgroundColor: 'rgba(10,13,18,0.68)',
-                          border: '1px solid rgba(255,255,255,0.14)',
-                          color: '#f8fafc',
-                          fontSize: 12,
-                        }}
-                      >
-                        {index + 1} / {displayedReels.length}
-                        {item.post.location ? ` · ${item.post.location}` : ''}
+                    {/* Top Overlay Bar (matching reference Reel card) */}
+                    <div className="sx-reel-top-hud sx-reel-author-bar">
+                      <div className="d-flex align-items-center gap-2 min-w-0 flex-grow-1">
+                        <Link to={`/u/${item.author.username}`} className="flex-shrink-0">
+                          <UserAvatar
+                            user={item.author}
+                            size={40}
+                            className="rounded-circle object-fit-cover"
+                          />
+                        </Link>
+                        <div className="min-w-0">
+                          <div className="d-flex align-items-center gap-2 min-w-0">
+                            <Link
+                              to={`/u/${item.author.username}`}
+                              className="fw-bold text-light text-truncate sx-reel-author-name"
+                            >
+                              {item.author.fullname}
+                            </Link>
+                            <span
+                              className="flex-shrink-0 d-inline-flex"
+                              title={getRankInfo(item.author.xp).current.title}
+                            >
+                              <RankStars rank={getRankInfo(item.author.xp).current} size={12} />
+                            </span>
+                          </div>
+                          <div className="sx-reel-author-meta">
+                            <i className="fa fa-globe-americas" aria-hidden="true" />
+                            <span className="text-truncate">
+                              {item.post.category} · {friendlyTime(item.post.createdAt)}
+                            </span>
+                          </div>
+                        </div>
                       </div>
 
-                      <button
-                        type="button"
-                        className="sx-reel-hud-btn"
-                        aria-label={muted ? 'Ativar som' : 'Silenciar som'}
-                        title={muted ? 'Ativar som (M)' : 'Silenciar som (M)'}
-                        onClick={() => setMuted((prev) => !prev)}
-                      >
-                        <i className={`fa ${muted ? 'fa-volume-xmark' : 'fa-volume-high'}`} />
-                      </button>
+                      <div className="d-flex align-items-center gap-2 flex-shrink-0">
+                        <Link to={`/u/${item.author.username}`} className="sx-reel-profile-pill">
+                          Perfil
+                        </Link>
+                        <div className="dropdown">
+                          <button
+                            type="button"
+                            className="sx-reel-more-btn"
+                            data-bs-toggle="dropdown"
+                            aria-expanded="false"
+                            aria-label="Mais opções do Reel"
+                          >
+                            <i className="fa fa-ellipsis-vertical" aria-hidden="true" />
+                          </button>
+                          <ul className="dropdown-menu dropdown-menu-end sx-svx-cat-menu">
+                            <li>
+                              <button
+                                type="button"
+                                className="dropdown-item"
+                                onClick={() => setMuted((prev) => !prev)}
+                              >
+                                <i
+                                  className={`fa ${muted ? 'fa-volume-high' : 'fa-volume-xmark'} me-2`}
+                                  aria-hidden="true"
+                                />
+                                {muted ? 'Ativar som' : 'Silenciar som'}
+                              </button>
+                            </li>
+                            <li>
+                              <button
+                                type="button"
+                                className="dropdown-item"
+                                onClick={() => handleShareReel(item.post.id)}
+                              >
+                                <i className="fa fa-link me-2" aria-hidden="true" />
+                                Copiar link
+                              </button>
+                            </li>
+                            {item.post.codeSnippet && (
+                              <li>
+                                <button
+                                  type="button"
+                                  className="dropdown-item"
+                                  onClick={handleOpenCode}
+                                >
+                                  <i className="fa fa-code me-2" aria-hidden="true" />
+                                  Ver Código / Payload
+                                </button>
+                              </li>
+                            )}
+                            {item.post.authorUid !== profile.uid && (
+                              <li>
+                                <button
+                                  type="button"
+                                  className="dropdown-item text-warning"
+                                  onClick={() => setReportReel(item)}
+                                >
+                                  <i className="fa fa-flag me-2" aria-hidden="true" />
+                                  Denunciar Reel
+                                </button>
+                              </li>
+                            )}
+                            {canDelete && (
+                              <li>
+                                <button
+                                  type="button"
+                                  className="dropdown-item text-danger"
+                                  onClick={() =>
+                                    setConfirmDeleteId((curr) =>
+                                      curr === item.post.id ? null : item.post.id
+                                    )
+                                  }
+                                >
+                                  <i className="fa fa-trash me-2" aria-hidden="true" />
+                                  Excluir Reel
+                                </button>
+                              </li>
+                            )}
+                          </ul>
+                        </div>
+                      </div>
                     </div>
 
                     {/* Paused indicator */}
@@ -776,16 +875,16 @@ export const ReelsPage: React.FC = () => {
                       </div>
                     )}
 
-                    {/* Right TikTok Action Rail */}
-                    <div className="sx-reel-actions-rail">
+                    {/* Clean Right Vertical Action Rail */}
+                    <div className="sx-reel-actions-rail sx-reel-rail-clean">
                       <button
                         type="button"
                         className={`sx-reel-action-item ${isLiked ? 'active' : ''}`}
-                        aria-label="Curtir Reel"
+                        aria-label="Gostar do Reel"
                         onClick={() => handleToggleLike(item)}
                       >
-                        <span className="sx-reel-action-circle">
-                          <i className="fa fa-heart" />
+                        <span className="sx-reel-action-glyph">
+                          <i className={`fa${isLiked ? 's' : '-regular'} fa-heart`} />
                         </span>
                         <span className="sx-reel-action-count">{item.post.likesCount}</span>
                       </button>
@@ -796,10 +895,28 @@ export const ReelsPage: React.FC = () => {
                         aria-label="Comentários"
                         onClick={() => handleOpenComments(item)}
                       >
-                        <span className="sx-reel-action-circle">
-                          <i className="fa fa-comment-dots" />
+                        <span className="sx-reel-action-glyph">
+                          <i className="fa-regular fa-comment-dots" />
                         </span>
                         <span className="sx-reel-action-count">{item.comments.length}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        className="sx-reel-action-item"
+                        aria-label="Partilhar Reel"
+                        onClick={() => handleShareReel(item.post.id)}
+                      >
+                        <span className="sx-reel-action-glyph">
+                          <i
+                            className={`fa ${
+                              copiedShareId === item.post.id ? 'fa-check text-success' : 'fa-share'
+                            }`}
+                          />
+                        </span>
+                        <span className="sx-reel-action-count">
+                          {copiedShareId === item.post.id ? 'Copiado' : 'Partilhar'}
+                        </span>
                       </button>
 
                       {item.post.codeSnippet && (
@@ -809,59 +926,10 @@ export const ReelsPage: React.FC = () => {
                           aria-label="Ver código ou payload"
                           onClick={handleOpenCode}
                         >
-                          <span className="sx-reel-action-circle">
+                          <span className="sx-reel-action-glyph">
                             <i className="fa fa-code" />
                           </span>
                           <span className="sx-reel-action-count">Código</span>
-                        </button>
-                      )}
-
-                      <button
-                        type="button"
-                        className="sx-reel-action-item"
-                        aria-label="Compartilhar Reel"
-                        onClick={() => handleShareReel(item.post.id)}
-                      >
-                        <span className="sx-reel-action-circle">
-                          <i
-                            className={`fa ${
-                              copiedShareId === item.post.id ? 'fa-check text-success' : 'fa-share'
-                            }`}
-                          />
-                        </span>
-                        <span className="sx-reel-action-count">
-                          {copiedShareId === item.post.id ? 'Copiado' : 'Enviar'}
-                        </span>
-                      </button>
-
-                      {item.post.authorUid !== profile.uid && (
-                        <button
-                          type="button"
-                          className="sx-reel-action-item"
-                          aria-label="Denunciar Reel"
-                          onClick={() => setReportReel(item)}
-                        >
-                          <span className="sx-reel-action-circle text-warning">
-                            <i className="fa fa-flag" />
-                          </span>
-                          <span className="sx-reel-action-count">Denunciar</span>
-                        </button>
-                      )}
-
-                      {canDelete && (
-                        <button
-                          type="button"
-                          className="sx-reel-action-item"
-                          aria-label="Excluir Reel"
-                          onClick={() =>
-                            setConfirmDeleteId((curr) =>
-                              curr === item.post.id ? null : item.post.id
-                            )
-                          }
-                        >
-                          <span className="sx-reel-action-circle text-danger">
-                            <i className="fa fa-trash" />
-                          </span>
                         </button>
                       )}
                     </div>
@@ -901,47 +969,33 @@ export const ReelsPage: React.FC = () => {
                       </div>
                     )}
 
-                    {/* Bottom-Left Metadata */}
+                    {/* Bottom-Left Caption & Audio Pill */}
                     <div className="sx-reel-bottom-meta">
-                      <div className="d-flex align-items-center gap-2 mb-2 min-w-0">
-                        <Link to={`/u/${item.author.username}`} className="flex-shrink-0">
-                          <UserAvatar user={item.author} size={38} />
-                        </Link>
-                        <div className="min-w-0">
-                          <div className="d-flex align-items-center gap-2 flex-wrap">
-                            <Link
-                              to={`/u/${item.author.username}`}
-                              className="fw-bold text-light text-truncate"
-                              style={{ fontSize: 14 }}
-                            >
-                              @{item.author.username}
-                            </Link>
-                            <RankBadge xp={item.author.xp} compact />
-                          </div>
-                          <div style={{ fontSize: 11.5, color: '#cbd5e1' }}>
-                            {item.post.category} · {friendlyTime(item.post.createdAt)}
-                          </div>
-                        </div>
-                      </div>
-
                       {item.post.text && (
-                        <div
-                          className="small mb-2"
-                          style={{
-                            color: '#f1f5f9',
-                            lineHeight: 1.4,
-                            textShadow: '0 1px 4px rgba(0,0,0,0.85)',
-                            overflowWrap: 'anywhere',
-                          }}
-                        >
-                          {isExpanded || !hasLongDesc
+                        <div className="sx-reel-caption mb-2">
+                          {(isExpanded || !hasLongDesc
                             ? item.post.text
-                            : `${item.post.text.slice(0, 110)}... `}
+                            : `${item.post.text.slice(0, 105)}... `
+                          )
+                            .split(/(#[A-Za-zÀ-ÿ0-9_]+)/g)
+                            .map((part, i) =>
+                              /^#[A-Za-zÀ-ÿ0-9_]+$/.test(part) ? (
+                                <Link
+                                  key={i}
+                                  to={`/search?q=${encodeURIComponent(part)}`}
+                                  className="sx-svx-hashtag"
+                                >
+                                  {part}
+                                </Link>
+                              ) : (
+                                <React.Fragment key={i}>{part}</React.Fragment>
+                              )
+                            )}
                           {hasLongDesc && (
                             <button
                               type="button"
-                              className="btn btn-link btn-sm p-0 text-light fw-semibold"
-                              style={{ fontSize: 12 }}
+                              className="btn btn-link btn-sm p-0 ms-1 text-secondary fw-semibold"
+                              style={{ fontSize: 12.5 }}
                               onClick={() =>
                                 setExpandedDescMap((prev) => ({
                                   ...prev,
@@ -949,27 +1003,26 @@ export const ReelsPage: React.FC = () => {
                                 }))
                               }
                             >
-                              {isExpanded ? 'ver menos' : 'mais'}
+                              {isExpanded ? 'menos' : 'mais'}
                             </button>
                           )}
                         </div>
                       )}
 
-                      {item.post.codeSnippet && (
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-dark d-inline-flex align-items-center gap-1"
-                          style={{
-                            backgroundColor: 'rgba(15,20,29,0.85)',
-                            borderColor: 'rgba(226,232,240,0.2)',
-                            fontSize: 12,
-                          }}
-                          onClick={handleOpenCode}
-                        >
-                          <i className="fa fa-terminal text-danger" />
-                          <span>Ver Código / Payload</span>
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        className="sx-reel-audio-pill"
+                        onClick={() => setMuted((prev) => !prev)}
+                        title={muted ? 'Ativar som' : 'Silenciar som'}
+                      >
+                        <i
+                          className={`fa ${muted ? 'fa-volume-xmark' : 'fa-music'}`}
+                          aria-hidden="true"
+                        />
+                        <span className="text-truncate">
+                          {muted ? 'Som desativado' : `Áudio original – ${item.author.firstName}`}
+                        </span>
+                      </button>
                     </div>
 
                     {/* Seekable Progress Track */}

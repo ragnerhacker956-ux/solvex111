@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { UserAvatar } from './UserIdentity';
 import { useAuth } from '../context/AuthContext';
 import { createWallPost, uploadImageFile } from '../lib/solvexApi';
@@ -117,7 +118,7 @@ export const WallComposer: React.FC<WallComposerProps> = ({
 
   return (
     <div className="sx-card mb-3">
-      <div className="sx-card-body py-3">
+      <div className="sx-card-body sx-svx-composer-body">
         <input
           ref={photoInputRef}
           type="file"
@@ -129,49 +130,65 @@ export const WallComposer: React.FC<WallComposerProps> = ({
         {error && <div className="alert alert-danger py-2 small mb-3">{error}</div>}
 
         {!expanded ? (
-          <div>
-            <div className="d-flex align-items-center gap-2 gap-sm-3 mb-2">
+          <div className="sx-svx-composer">
+            <div className="sx-svx-composer-top">
               <UserAvatar
                 user={profile}
-                size={40}
+                size={44}
                 className="rounded-circle object-fit-cover flex-shrink-0"
               />
               <button
                 type="button"
-                className="sx-composer-trigger"
+                className="sx-svx-composer-input"
                 onClick={() => openExpanded(true)}
               >
-                <span className="text-truncate">
-                  No que você está trabalhando, {profile.firstName}?
-                </span>
+                <span>O que queres partilhar hoje?</span>
               </button>
             </div>
 
-            <div
-              className="d-grid gap-2 pt-2 border-top"
-              style={{
-                gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-                borderColor: 'rgba(226,232,240,0.08)',
-              }}
-            >
+            <div className="sx-svx-composer-bar">
+              <div className="sx-svx-composer-tools">
+                <button
+                  type="button"
+                  className="sx-svx-composer-action"
+                  onClick={() => photoInputRef.current?.click()}
+                  aria-label="Adicionar fotografia"
+                >
+                  <i className="fa fa-camera" style={{ color: '#ef4444' }} aria-hidden="true" />
+                  <span className="d-none d-sm-inline">Fotografia</span>
+                  <span className="d-inline d-sm-none">Foto</span>
+                </button>
+                <span className="sx-svx-vsep" aria-hidden="true" />
+                <Link
+                  to="/reels"
+                  className="sx-svx-composer-action"
+                  aria-label="Ir para vídeos e reels"
+                >
+                  <i className="fa fa-video" style={{ color: '#ef4444' }} aria-hidden="true" />
+                  <span>Vídeo</span>
+                </Link>
+                <span className="sx-svx-vsep" aria-hidden="true" />
+                <button
+                  type="button"
+                  className="sx-svx-composer-action"
+                  onClick={() => {
+                    setShowCode(true);
+                    openExpanded(false);
+                  }}
+                  aria-label="Adicionar trecho de código"
+                >
+                  <i className="fa fa-code" style={{ color: '#38bdf8' }} aria-hidden="true" />
+                  <span className="d-none d-sm-inline">Trecho de Código</span>
+                  <span className="d-inline d-sm-none">Código</span>
+                </button>
+              </div>
               <button
                 type="button"
-                className="sx-composer-tool-btn"
-                onClick={() => photoInputRef.current?.click()}
+                className="sx-svx-publish-btn"
+                onClick={() => openExpanded(true)}
               >
-                <i className="fa fa-image" style={{ color: '#4ade80' }} />
-                <span>Foto / Print</span>
-              </button>
-              <button
-                type="button"
-                className="sx-composer-tool-btn"
-                onClick={() => {
-                  setShowCode(true);
-                  openExpanded(false);
-                }}
-              >
-                <i className="fa fa-code" style={{ color: '#38bdf8' }} />
-                <span>Trecho de Código</span>
+                <i className="fa fa-paper-plane" aria-hidden="true" />
+                <span>Publicar</span>
               </button>
             </div>
           </div>
