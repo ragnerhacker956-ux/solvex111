@@ -26,7 +26,12 @@ if (typeof window !== 'undefined') {
     window.dispatchEvent(new Event('solvex:pwa-prompt'));
   });
 
-  registerSW({ immediate: true });
+  registerSW({
+    immediate: true,
+    onRegisterError(err) {
+      console.warn('[PWA] Falha ao registrar service worker:', err);
+    },
+  });
 }
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
