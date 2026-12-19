@@ -413,6 +413,17 @@ export function injectQuery(url) { return url; }
 export class ErrorOverlay {}
 `);
     });
+    app.use((req, res, next) => {
+      const reqPath = req.path;
+      if (reqPath === '/manifest.webmanifest') {
+        res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+      } else if (reqPath === '/dev-sw.js' || reqPath === '/sw.js') {
+        res.setHeader('Service-Worker-Allowed', '/');
+        res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+      }
+      next();
+    });
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true, hmr: false, ws: false },
