@@ -456,12 +456,13 @@ export class ErrorOverlay {}
         index: false,
         maxAge: '7d',
         setHeaders: (res, filePath) => {
-          if (
-            filePath.endsWith('sw.js') ||
-            filePath.endsWith('registerSW.js') ||
-            filePath.endsWith('.webmanifest') ||
-            filePath.endsWith('.html')
-          ) {
+          if (filePath.endsWith('.webmanifest')) {
+            res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+            res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+          } else if (filePath.endsWith('sw.js')) {
+            res.setHeader('Service-Worker-Allowed', '/');
+            res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+          } else if (filePath.endsWith('registerSW.js') || filePath.endsWith('.html')) {
             res.setHeader('Cache-Control', 'no-cache, must-revalidate');
           }
         },

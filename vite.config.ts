@@ -53,9 +53,6 @@ export default defineConfig(({ mode }) => {
           'favicon.ico',
           'apple-touch-icon.png',
           'icon.svg',
-          'pwa-192x192.png',
-          'pwa-512x512.png',
-          'pwa-maskable-512x512.png',
         ],
         manifest: {
           id: '/',
@@ -94,7 +91,14 @@ export default defineConfig(({ mode }) => {
         },
         workbox: {
           cleanupOutdatedCaches: true,
-          globPatterns: ['**/*.{js,css,ico,png,svg,webp,woff,woff2,wasm}'],
+          globPatterns: ['**/*.{js,css,ico,png,svg,webp,woff,woff2}'],
+          globIgnores: [
+            '**/assets/aistudio/*.png',
+            '**/assets/aistudio/*.html',
+            '**/assets/aistudio/solvex_login_backdrop.jpg',
+            '**/wasm/**',
+            '**/node_modules/**/*',
+          ],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           navigateFallback: null,
           runtimeCaching: [
@@ -144,7 +148,8 @@ export default defineConfig(({ mode }) => {
           ],
         },
         devOptions: {
-          enabled: false,
+          enabled: true,
+          type: 'module',
         },
       }),
     ],
