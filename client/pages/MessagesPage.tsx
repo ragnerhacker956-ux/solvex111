@@ -1,17 +1,22 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useParams } from 'react-router-dom';
 import { ChatComposer } from '../components/ChatComposer';
 import { ChatMessageMedia } from '../components/ChatMessageMedia';
-import { RankBadge, UserAvatar } from '../components/UserIdentity';
+import { UserAvatar } from '../components/UserIdentity';
 import { useAuth } from '../context/AuthContext';
 import {
   MESSAGE_TTL_SECONDS,
   formatChatPreview,
   formatRemainingTtl,
   type ChatMediaPayload,
+  type ChatReplyQuote,
 } from '../lib/chatMedia';
 import {
   cleanupExpiredDirectMessages,
+  clearConversationMessages,
+  deleteDirectMessage,
+  editDirectMessage,
   fetchConversationMessages,
   fetchUserByUsername,
   getConversationId,
@@ -22,6 +27,44 @@ import {
 import { supabase } from '../lib/supabase';
 import { formatReadableError, friendlyTime } from '../lib/validation';
 import type { DirectMessage, UserProfile } from '../types/solvex';
+
+function formatMessageClock(unixSec: number): string {
+  if (!unixSec) return '';
+  return new Date(unixSec * 1000).toLocaleTimeString('pt-BR', {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+function getDateKey(unixSec: number): string {
+  const d = new Date(unixSec * 1000);
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+}
+
+function formatDateDivider(unixSec: number): string {
+  const target = new Date(unixSec * 1000);
+  const now = new Date();
+  const todayKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
+  const yest = new Date(now);
+  yest.setDate(now.getDate() - 1);
+  const yestKey = `${yest.getFullYear()}-${yest.getMonth()}-${yest.getDate()}`;
+  const targetKey = `${target.getFullYear()}-${target.getMonth()}-${target.getDate()}`;
+
+  if (targetKey === todayKey) return 'Hoje';
+  if (targetKey === yestKey) return 'Ontem';
+  return target.toLocaleDateString('pt-BR', {
+    day: 'numeric',
+    month: 'short',
+    ...(target.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}),
+  });
+}
+
+function getMessageSnippet(msg: DirectMessage): string {
+  const text = msg.text.trim();
+  if (msg.mediaType === 'image') return text ? `📷 ${text}` : '📷 Foto';
+  if (msg.mediaType === 'audio') return text ? `🎙️ ${text}` : '🎙️ Mensagem de voz';
+  return text.slice(0, 110);
+}
 
 export const MessagesPage: React.FC = () => {
   const { username } = useParams();
@@ -38,16 +81,69 @@ export const MessagesPage: React.FC = () => {
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
   const [nowSec, setNowSec] = useState<number>(() => Math.floor(Date.now() / 1000));
   const [error, setError] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+
+  // WhatsApp-style interactive states
+  const [chatSearchOpen, setChatSearchOpen] = useState(false);
+  const [chatSearchQuery, setChatSearchQuery] = useState('');
+  const [headerMenuOpen, setHeaderMenuOpen] = useState(false);
+  const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
+  const [clearingChat, setClearingChat] = useState(false);
+
+  const [activeActionMsg, setActiveActionMsg] = useState<DirectMessage | null>(null);
+  const [confirmDeleteMsgId, setConfirmDeleteMsgId] = useState<string | null>(null);
+  const [mutatingMsg, setMutatingMsg] = useState(false);
+
+  const [replyingTo, setReplyingTo] = useState<ChatReplyQuote | null>(null);
+  const [editingMsg, setEditingMsg] = useState<DirectMessage | null>(null);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const chatSearchInputRef = useRef<HTMLInputElement>(null);
+  const headerMenuRef = useRef<HTMLDivElement>(null);
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const typingExpireTimerRef = useRef<number | null>(null);
+  const longPressTimerRef = useRef<number | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
   const lastTypingEmitRef = useRef<number>(0);
+
+  const showToast = useCallback((text: string) => {
+    setToast(text);
+    if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast(null);
+      toastTimerRef.current = null;
+    }, 2200);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+      if (longPressTimerRef.current !== null) window.clearTimeout(longPressTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     setMobileView(username ? 'chat' : 'list');
+    setChatSearchOpen(false);
+    setChatSearchQuery('');
+    setHeaderMenuOpen(false);
+    setReplyingTo(null);
+    setEditingMsg(null);
+    setActiveActionMsg(null);
+    setConfirmDeleteMsgId(null);
   }, [username]);
+
+  useEffect(() => {
+    if (!headerMenuOpen) return;
+    const onOutside = (e: MouseEvent) => {
+      if (headerMenuRef.current && !headerMenuRef.current.contains(e.target as Node)) {
+        setHeaderMenuOpen(false);
+      }
+    };
+    document.addEventListener('click', onOutside);
+    return () => document.removeEventListener('click', onOutside);
+  }, [headerMenuOpen]);
 
   useEffect(() => {
     if (!profile) return;
@@ -127,7 +223,11 @@ export const MessagesPage: React.FC = () => {
           prev[prev.length - 1]?.id !== msgs[msgs.length - 1]?.id ||
           prev.some(
             (m, idx) =>
-              m.viewed !== msgs[idx]?.viewed || m.expiresAt !== msgs[idx]?.expiresAt
+              m.id !== msgs[idx]?.id ||
+              m.text !== msgs[idx]?.text ||
+              m.edited !== msgs[idx]?.edited ||
+              m.viewed !== msgs[idx]?.viewed ||
+              m.expiresAt !== msgs[idx]?.expiresAt
           );
         return changed ? msgs : prev;
       });
@@ -166,7 +266,7 @@ export const MessagesPage: React.FC = () => {
     [activeUnreadCount, refreshSidebarData]
   );
 
-  // Realtime channel for typing indicator, new messages, and instant VV read receipts
+  // Realtime channel for typing, new messages, edits, deletions, and VV read receipts
   useEffect(() => {
     setPartnerTyping(false);
     lastTypingEmitRef.current = 0;
@@ -201,6 +301,22 @@ export const MessagesPage: React.FC = () => {
         if (!p || p.fromUid === profile.uid) return;
         setPartnerTyping(false);
         loadMessages(activeConversationId, profile.uid, true).catch(() => undefined);
+        refreshSidebarData().catch(() => undefined);
+      })
+      .on('broadcast', { event: 'message_edited' }, ({ payload }) => {
+        const p = payload as { messageId?: string } | null;
+        if (!p?.messageId) return;
+        loadMessages(activeConversationId, profile.uid, false).catch(() => undefined);
+        refreshSidebarData().catch(() => undefined);
+      })
+      .on('broadcast', { event: 'message_deleted' }, ({ payload }) => {
+        const p = payload as { messageId?: string } | null;
+        if (!p?.messageId) return;
+        setThread((prev) => prev.filter((m) => m.id !== p.messageId));
+        refreshSidebarData().catch(() => undefined);
+      })
+      .on('broadcast', { event: 'conversation_cleared' }, () => {
+        setThread([]);
         refreshSidebarData().catch(() => undefined);
       })
       .on('broadcast', { event: 'messages_read' }, ({ payload }) => {
@@ -248,7 +364,7 @@ export const MessagesPage: React.FC = () => {
       try {
         if (cancelled) return;
         const nextMsgs = await loadMessages(activeConversationId, profile.uid, true);
-        if (lastCount >= 0 && nextMsgs.length < lastCount) {
+        if (lastCount >= 0 && nextMsgs.length !== lastCount) {
           refreshSidebarData().catch(() => undefined);
         }
         lastCount = nextMsgs.length;
@@ -303,14 +419,17 @@ export const MessagesPage: React.FC = () => {
   }, [activeConversationId, thread, nowSec, refreshSidebarData]);
 
   useEffect(() => {
-    if (scrollRef.current) {
+    if (!chatSearchQuery && scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [thread.length, partnerTyping, activeConversationId]);
+  }, [thread.length, partnerTyping, activeConversationId, chatSearchQuery]);
 
   const conversationRows = useMemo(() => {
     if (!profile) return [];
-    const convByPartner = new Map<string, { lastMessage: string; updatedAt: number; unread: number }>();
+    const convByPartner = new Map<
+      string,
+      { lastMessage: string; updatedAt: number; unread: number }
+    >();
     for (const c of conversations) {
       const partnerUid = c.participantA === profile.uid ? c.participantB : c.participantA;
       const unread = c.participantA === profile.uid ? c.unreadByA : c.unreadByB;
@@ -344,6 +463,12 @@ export const MessagesPage: React.FC = () => {
     );
   }, [conversationRows, partnerSearch]);
 
+  const displayedThread = useMemo(() => {
+    const q = chatSearchQuery.trim().toLowerCase();
+    if (!q) return thread;
+    return thread.filter((m) => m.text.toLowerCase().includes(q));
+  }, [thread, chatSearchQuery]);
+
   if (!profile) return null;
 
   const focusSearch = () => {
@@ -353,7 +478,13 @@ export const MessagesPage: React.FC = () => {
 
   const handleTextChange = (nextVal: string) => {
     setMessageText(nextVal);
-    emitTypingEvent(nextVal.trim().length > 0);
+    emitTypingEvent(!editingMsg && nextVal.trim().length > 0);
+  };
+
+  const cancelComposerContext = () => {
+    setEditingMsg(null);
+    setReplyingTo(null);
+    setMessageText('');
   };
 
   const handleSendPayload = async ({
@@ -364,6 +495,48 @@ export const MessagesPage: React.FC = () => {
     media: ChatMediaPayload | null;
   }) => {
     if (!selectedPartner || sending) return;
+
+    // Edit existing message flow
+    if (editingMsg) {
+      const clean = text.trim();
+      if (!clean && !editingMsg.mediaUrl) return;
+      setSending(true);
+      setError(null);
+      try {
+        const existingMedia: ChatMediaPayload | null =
+          editingMsg.mediaType && editingMsg.mediaUrl
+            ? {
+                type: editingMsg.mediaType,
+                url: editingMsg.mediaUrl,
+                audioDuration: editingMsg.audioDuration,
+              }
+            : null;
+        await editDirectMessage(editingMsg.id, clean, existingMedia, editingMsg.replyTo || null);
+        setThread((prev) =>
+          prev.map((m) => (m.id === editingMsg.id ? { ...m, text: clean, edited: true } : m))
+        );
+        if (channelRef.current) {
+          channelRef.current
+            .send({
+              type: 'broadcast',
+              event: 'message_edited',
+              payload: { messageId: editingMsg.id },
+            })
+            .catch(() => undefined);
+        }
+        setEditingMsg(null);
+        setMessageText('');
+        showToast('Mensagem editada');
+        refreshSidebarData().catch(() => undefined);
+      } catch (err) {
+        setError(formatReadableError(err));
+        throw err;
+      } finally {
+        setSending(false);
+      }
+      return;
+    }
+
     if (!text.trim() && !media) return;
 
     setSending(true);
@@ -371,8 +544,9 @@ export const MessagesPage: React.FC = () => {
     emitTypingEvent(false);
 
     try {
-      await sendDirectMessage(selectedPartner.uid, text, media);
+      await sendDirectMessage(selectedPartner.uid, text, media, replyingTo);
       setMessageText('');
+      setReplyingTo(null);
 
       if (channelRef.current) {
         channelRef.current
@@ -399,9 +573,262 @@ export const MessagesPage: React.FC = () => {
     }
   };
 
+  const handleCopyMessage = async (msg: DirectMessage) => {
+    const content = msg.text.trim();
+    if (!content) return;
+    try {
+      await navigator.clipboard.writeText(content);
+      showToast('Mensagem copiada!');
+    } catch {
+      setError('Não foi possível copiar a mensagem.');
+    }
+    setActiveActionMsg(null);
+    setConfirmDeleteMsgId(null);
+  };
+
+  const handleStartReply = (msg: DirectMessage) => {
+    if (!selectedPartner) return;
+    setEditingMsg(null);
+    setReplyingTo({
+      author: msg.fromUid === profile.uid ? 'Você' : selectedPartner.firstName,
+      text: getMessageSnippet(msg),
+    });
+    setActiveActionMsg(null);
+    setConfirmDeleteMsgId(null);
+  };
+
+  const handleStartEdit = (msg: DirectMessage) => {
+    setReplyingTo(null);
+    setEditingMsg(msg);
+    setMessageText(msg.text);
+    setActiveActionMsg(null);
+    setConfirmDeleteMsgId(null);
+  };
+
+  const handleDeleteMessage = async (msg: DirectMessage) => {
+    if (mutatingMsg) return;
+    setMutatingMsg(true);
+    setError(null);
+    try {
+      await deleteDirectMessage(msg.id);
+      setThread((prev) => prev.filter((m) => m.id !== msg.id));
+      if (editingMsg?.id === msg.id) {
+        setEditingMsg(null);
+        setMessageText('');
+      }
+      if (channelRef.current) {
+        channelRef.current
+          .send({
+            type: 'broadcast',
+            event: 'message_deleted',
+            payload: { messageId: msg.id },
+          })
+          .catch(() => undefined);
+      }
+      setActiveActionMsg(null);
+      setConfirmDeleteMsgId(null);
+      showToast('Mensagem eliminada');
+      refreshSidebarData().catch(() => undefined);
+    } catch (err) {
+      setError(formatReadableError(err));
+    } finally {
+      setMutatingMsg(false);
+    }
+  };
+
+  const handleClearConversation = async () => {
+    if (!activeConversationId || clearingChat) return;
+    setClearingChat(true);
+    setError(null);
+    try {
+      await clearConversationMessages(activeConversationId);
+      setThread([]);
+      setClearConfirmOpen(false);
+      setHeaderMenuOpen(false);
+      if (channelRef.current) {
+        channelRef.current
+          .send({
+            type: 'broadcast',
+            event: 'conversation_cleared',
+            payload: {},
+          })
+          .catch(() => undefined);
+      }
+      showToast('Conversa limpa');
+      refreshSidebarData().catch(() => undefined);
+    } catch (err) {
+      setError(formatReadableError(err));
+    } finally {
+      setClearingChat(false);
+    }
+  };
+
+  const openActionSheet = (msg: DirectMessage) => {
+    setConfirmDeleteMsgId(null);
+    setActiveActionMsg(msg);
+  };
+
+  const actionSheetModal =
+    activeActionMsg && typeof document !== 'undefined'
+      ? createPortal(
+          <div
+            className="sx-wa-sheet-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Opções da mensagem"
+            onClick={() => {
+              setActiveActionMsg(null);
+              setConfirmDeleteMsgId(null);
+            }}
+          >
+            <div className="sx-wa-sheet" onClick={(e) => e.stopPropagation()}>
+              <div className="sx-wa-sheet-preview">
+                <span className="sx-wa-sheet-author">
+                  {activeActionMsg.fromUid === profile.uid
+                    ? 'Você'
+                    : selectedPartner?.firstName || 'Mensagem'}
+                </span>
+                <span className="sx-wa-sheet-text text-truncate">
+                  {getMessageSnippet(activeActionMsg) || 'Mídia'}
+                </span>
+              </div>
+
+              <div className="sx-wa-sheet-actions">
+                <button
+                  type="button"
+                  className="sx-wa-sheet-btn"
+                  onClick={() => handleStartReply(activeActionMsg)}
+                >
+                  <i className="fa fa-reply" aria-hidden="true" />
+                  <span>Responder</span>
+                </button>
+
+                {activeActionMsg.text.trim() && (
+                  <button
+                    type="button"
+                    className="sx-wa-sheet-btn"
+                    onClick={() => handleCopyMessage(activeActionMsg)}
+                  >
+                    <i className="fa-regular fa-copy" aria-hidden="true" />
+                    <span>Copiar texto</span>
+                  </button>
+                )}
+
+                {activeActionMsg.fromUid === profile.uid && (
+                  <button
+                    type="button"
+                    className="sx-wa-sheet-btn"
+                    onClick={() => handleStartEdit(activeActionMsg)}
+                  >
+                    <i className="fa-regular fa-pen-to-square" aria-hidden="true" />
+                    <span>Editar mensagem</span>
+                  </button>
+                )}
+
+                {confirmDeleteMsgId === activeActionMsg.id ? (
+                  <div className="sx-wa-confirm-row">
+                    <button
+                      type="button"
+                      className="btn btn-danger btn-sm flex-grow-1"
+                      disabled={mutatingMsg}
+                      onClick={() => handleDeleteMessage(activeActionMsg)}
+                    >
+                      {mutatingMsg ? 'Eliminando...' : 'Confirmar eliminação'}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      disabled={mutatingMsg}
+                      onClick={() => setConfirmDeleteMsgId(null)}
+                    >
+                      Voltar
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    className="sx-wa-sheet-btn sx-wa-sheet-btn--danger"
+                    onClick={() => setConfirmDeleteMsgId(activeActionMsg.id)}
+                  >
+                    <i className="fa-regular fa-trash-can" aria-hidden="true" />
+                    <span>Eliminar mensagem</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  className="sx-wa-sheet-btn sx-wa-sheet-btn--cancel"
+                  onClick={() => {
+                    setActiveActionMsg(null);
+                    setConfirmDeleteMsgId(null);
+                  }}
+                >
+                  <span>Cancelar</span>
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )
+      : null;
+
+  const clearConfirmModal =
+    clearConfirmOpen && typeof document !== 'undefined'
+      ? createPortal(
+          <div
+            className="sx-wa-sheet-backdrop align-items-center"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Limpar conversa"
+            onClick={() => setClearConfirmOpen(false)}
+          >
+            <div className="sx-wa-sheet" onClick={(e) => e.stopPropagation()}>
+              <div className="p-3 text-center">
+                <div className="fw-semibold text-light mb-1">Limpar conversa?</div>
+                <p className="small text-secondary mb-3">
+                  Todas as mensagens desta conversa serão eliminadas permanentemente.
+                </p>
+                <div className="d-flex gap-2">
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm flex-grow-1"
+                    disabled={clearingChat}
+                    onClick={() => setClearConfirmOpen(false)}
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-danger btn-sm flex-grow-1"
+                    disabled={clearingChat}
+                    onClick={handleClearConversation}
+                  >
+                    {clearingChat ? 'Limpando...' : 'Limpar tudo'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )
+      : null;
+
   return (
     <div className="container-xl px-2 px-md-3 py-2 py-md-4 sx-msg-page">
-      {error && <div className="alert alert-danger py-2 small mb-2 mb-md-3">{error}</div>}
+      {error && (
+        <div className="alert alert-danger py-2 small mb-2 mb-md-3 d-flex justify-content-between align-items-center gap-2">
+          <span>{error}</span>
+          <button
+            type="button"
+            className="btn-close btn-close-white btn-sm"
+            aria-label="Fechar aviso"
+            onClick={() => setError(null)}
+          />
+        </div>
+      )}
+
+      {toast && <div className="sx-wa-toast">{toast}</div>}
+
       <div className="sx-msg-shell">
         <div className="row g-0 sx-msg-grid">
           <div
@@ -412,7 +839,10 @@ export const MessagesPage: React.FC = () => {
             {/* Header Row */}
             <div className="sx-msg-head">
               <div className="d-flex align-items-center gap-2 min-w-0">
-                <i className="fa-regular fa-comment-dots text-light sx-msg-head-icon" aria-hidden="true" />
+                <i
+                  className="fa-regular fa-comment-dots text-light sx-msg-head-icon"
+                  aria-hidden="true"
+                />
                 <h1 className="sx-msg-title mb-0">Mensagens</h1>
               </div>
               <button
@@ -422,7 +852,11 @@ export const MessagesPage: React.FC = () => {
                 aria-label="Nova conversa"
                 onClick={focusSearch}
               >
-                <i className="fa-regular fa-pen-to-square" style={{ fontSize: 19 }} aria-hidden="true" />
+                <i
+                  className="fa-regular fa-pen-to-square"
+                  style={{ fontSize: 19 }}
+                  aria-hidden="true"
+                />
               </button>
             </div>
 
@@ -562,8 +996,9 @@ export const MessagesPage: React.FC = () => {
             {selectedPartner ? (
               <>
                 <div className="min-w-0 d-flex flex-column flex-grow-1" style={{ minHeight: 0 }}>
-                  <div className="sx-card-header d-flex flex-wrap align-items-center justify-content-between gap-2 flex-shrink-0">
-                    <div className="d-flex align-items-center gap-2 min-w-0">
+                  {/* WhatsApp-style Single-Row Chat Header */}
+                  <div className="sx-wa-header flex-shrink-0">
+                    <div className="d-flex align-items-center gap-2 min-w-0 flex-grow-1">
                       <button
                         type="button"
                         className="sx-icon-btn d-md-none flex-shrink-0"
@@ -572,98 +1007,248 @@ export const MessagesPage: React.FC = () => {
                       >
                         <i className="fa fa-arrow-left" />
                       </button>
-                      <UserAvatar
-                        user={selectedPartner}
-                        size={36}
-                        className="rounded-circle object-fit-cover"
-                      />
-                      <div className="min-w-0">
-                        <Link
-                          to={`/u/${selectedPartner.username}`}
-                          className="text-light d-block text-truncate"
-                        >
-                          {selectedPartner.fullname}
-                        </Link>
-                        {partnerTyping ? (
-                          <div className="small sx-typing-status" style={{ fontSize: 12 }}>
-                            Digitando...
+                      <Link
+                        to={`/u/${selectedPartner.username}`}
+                        className="d-flex align-items-center gap-2 min-w-0 text-decoration-none"
+                      >
+                        <UserAvatar
+                          user={selectedPartner}
+                          size={38}
+                          className="rounded-circle object-fit-cover flex-shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <div className="fw-semibold text-light text-truncate sx-wa-partner-name">
+                            {selectedPartner.fullname}
                           </div>
-                        ) : (
-                          <RankBadge xp={selectedPartner.xp} compact />
-                        )}
-                      </div>
+                          {partnerTyping ? (
+                            <div className="sx-typing-status sx-wa-partner-status">
+                              digitando...
+                            </div>
+                          ) : (
+                            <div className="sx-wa-partner-status text-truncate">
+                              <UserAvatar user={selectedPartner} size={0} showOnlineText />
+                            </div>
+                          )}
+                        </div>
+                      </Link>
                     </div>
-                    <div
-                      className="d-flex align-items-center gap-2 gap-sm-3 small fw-normal"
-                      style={{ color: '#94a3b8' }}
-                    >
-                      <UserAvatar user={selectedPartner} size={0} showOnlineText />
-                      <span className="d-none d-sm-inline">@{selectedPartner.username}</span>
+
+                    <div ref={headerMenuRef} className="position-relative flex-shrink-0">
+                      <div className="d-flex align-items-center gap-1">
+                        <button
+                          type="button"
+                          className="sx-icon-btn"
+                          title="Pesquisar nesta conversa"
+                          aria-label="Pesquisar nesta conversa"
+                          onClick={() => {
+                            setChatSearchOpen((v) => !v);
+                            window.setTimeout(() => chatSearchInputRef.current?.focus(), 40);
+                          }}
+                        >
+                          <i className="fa fa-search" style={{ fontSize: 15 }} />
+                        </button>
+                        <button
+                          type="button"
+                          className="sx-icon-btn"
+                          aria-label="Mais opções da conversa"
+                          aria-expanded={headerMenuOpen}
+                          onClick={() => setHeaderMenuOpen((v) => !v)}
+                        >
+                          <i className="fa fa-ellipsis-vertical" style={{ fontSize: 16 }} />
+                        </button>
+                      </div>
+
+                      {headerMenuOpen && (
+                        <div className="sx-wa-menu">
+                          <Link
+                            to={`/u/${selectedPartner.username}`}
+                            className="sx-wa-menu-item"
+                            onClick={() => setHeaderMenuOpen(false)}
+                          >
+                            <i className="fa-regular fa-user" aria-hidden="true" />
+                            <span>Ver perfil</span>
+                          </Link>
+                          <button
+                            type="button"
+                            className="sx-wa-menu-item"
+                            onClick={() => {
+                              setHeaderMenuOpen(false);
+                              setChatSearchOpen(true);
+                              window.setTimeout(() => chatSearchInputRef.current?.focus(), 40);
+                            }}
+                          >
+                            <i className="fa fa-search" aria-hidden="true" />
+                            <span>Pesquisar mensagens</span>
+                          </button>
+                          <button
+                            type="button"
+                            className="sx-wa-menu-item sx-wa-menu-item--danger"
+                            disabled={thread.length === 0}
+                            onClick={() => {
+                              setHeaderMenuOpen(false);
+                              setClearConfirmOpen(true);
+                            }}
+                          >
+                            <i className="fa-regular fa-trash-can" aria-hidden="true" />
+                            <span>Limpar conversa</span>
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </div>
 
-                  <div className="sx-chat-ttl-banner">
-                    <i className="fa fa-hourglass-half text-danger" />
-                    <span>
-                      Áudios, fotos e mensagens vistos são eliminados automaticamente após 5 horas.
+                  {/* In-Chat Search Bar */}
+                  {chatSearchOpen && (
+                    <div className="sx-wa-search-bar flex-shrink-0">
+                      <i className="fa fa-search text-secondary" style={{ fontSize: 13 }} />
+                      <input
+                        ref={chatSearchInputRef}
+                        type="search"
+                        className="sx-wa-search-input"
+                        placeholder="Buscar nesta conversa..."
+                        value={chatSearchQuery}
+                        onChange={(e) => setChatSearchQuery(e.target.value)}
+                      />
+                      <button
+                        type="button"
+                        className="sx-wa-search-close"
+                        aria-label="Fechar busca"
+                        onClick={() => {
+                          setChatSearchQuery('');
+                          setChatSearchOpen(false);
+                        }}
+                      >
+                        <i className="fa fa-xmark" />
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Sleek Compact TTL Notice */}
+                  <div className="sx-wa-ttl-pill-row flex-shrink-0">
+                    <span className="sx-wa-ttl-pill">
+                      <i className="fa fa-hourglass-half text-danger" aria-hidden="true" />
+                      Mensagens vistas expiram em 5h
                     </span>
                   </div>
 
-                  <div ref={scrollRef} className="p-3 p-sm-4 sx-chat-scroll">
-                    {thread.length === 0 ? (
+                  <div ref={scrollRef} className="px-2 px-sm-3 py-2 sx-chat-scroll">
+                    {displayedThread.length === 0 ? (
                       <div className="text-center py-5 small" style={{ color: '#94a3b8' }}>
-                        Nenhuma mensagem ainda. Envie texto, foto ou áudio para{' '}
-                        {selectedPartner.firstName}.
+                        {chatSearchQuery.trim()
+                          ? 'Nenhuma mensagem encontrada para esta busca.'
+                          : `Nenhuma mensagem ainda. Envie texto, foto ou áudio para ${selectedPartner.firstName}.`}
                       </div>
                     ) : (
-                      thread.map((msg) => {
+                      displayedThread.map((msg, idx) => {
                         const isMine = msg.fromUid === profile.uid;
                         const hasMedia = Boolean(msg.mediaType && msg.mediaUrl);
+                        const prevMsg = idx > 0 ? displayedThread[idx - 1] : null;
+                        const showDateDivider =
+                          !prevMsg || getDateKey(prevMsg.createdAt) !== getDateKey(msg.createdAt);
+
                         return (
-                          <div
-                            key={msg.id}
-                            className={`mb-3 d-flex flex-column ${
-                              isMine ? 'align-items-end' : 'align-items-start'
-                            }`}
-                          >
+                          <React.Fragment key={msg.id}>
+                            {showDateDivider && (
+                              <div className="sx-wa-date-divider">
+                                <span>{formatDateDivider(msg.createdAt)}</span>
+                              </div>
+                            )}
+
                             <div
-                              className={`${isMine ? 'sx-chat-mine' : 'sx-chat-theirs'} ${
-                                hasMedia ? 'sx-chat-bubble-media' : ''
+                              className={`sx-wa-msg-row ${
+                                isMine ? 'sx-wa-msg-row--mine' : 'sx-wa-msg-row--theirs'
                               }`}
                             >
-                              <ChatMessageMedia
-                                mediaType={msg.mediaType}
-                                mediaUrl={msg.mediaUrl}
-                                audioDuration={msg.audioDuration}
-                                text={msg.text}
-                                onZoomImage={setLightboxUrl}
-                              />
-                            </div>
-                            <div className="sx-chat-meta-row">
-                              <span>{friendlyTime(msg.createdAt)}</span>
-                              {isMine && (
-                                <span
-                                  className={`sx-chat-receipt ${
-                                    msg.viewed ? 'sx-chat-receipt--read' : 'sx-chat-receipt--sent'
-                                  }`}
-                                  title={msg.viewed ? 'Mensagem vista' : 'Mensagem enviada'}
-                                  aria-label={msg.viewed ? 'Mensagem vista' : 'Mensagem enviada'}
+                              <div
+                                className={`sx-wa-bubble ${
+                                  isMine ? 'sx-wa-bubble--mine' : 'sx-wa-bubble--theirs'
+                                } ${hasMedia ? 'sx-wa-bubble--media' : ''}`}
+                                onTouchStart={() => {
+                                  longPressTimerRef.current = window.setTimeout(() => {
+                                    openActionSheet(msg);
+                                    longPressTimerRef.current = null;
+                                  }, 380);
+                                }}
+                                onTouchEnd={() => {
+                                  if (longPressTimerRef.current) {
+                                    window.clearTimeout(longPressTimerRef.current);
+                                    longPressTimerRef.current = null;
+                                  }
+                                }}
+                                onTouchMove={() => {
+                                  if (longPressTimerRef.current) {
+                                    window.clearTimeout(longPressTimerRef.current);
+                                    longPressTimerRef.current = null;
+                                  }
+                                }}
+                                onContextMenu={(e) => {
+                                  e.preventDefault();
+                                  openActionSheet(msg);
+                                }}
+                              >
+                                <button
+                                  type="button"
+                                  className="sx-wa-bubble-menu-btn"
+                                  aria-label="Opções da mensagem"
+                                  title="Responder, copiar, editar ou eliminar"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    openActionSheet(msg);
+                                  }}
                                 >
-                                  <i
-                                    className={`fa ${msg.viewed ? 'fa-check-double' : 'fa-check'}`}
-                                  />
-                                </span>
-                              )}
-                              {msg.viewed && msg.expiresAt && (
-                                <span
-                                  className="sx-chat-ttl-badge"
-                                  title="Tempo restante antes da eliminação automática"
-                                >
-                                  · expira em {formatRemainingTtl(msg.expiresAt, nowSec)}
-                                </span>
-                              )}
+                                  <i className="fa fa-chevron-down" aria-hidden="true" />
+                                </button>
+
+                                {msg.replyTo && (
+                                  <div className="sx-wa-quote">
+                                    <div className="sx-wa-quote-author">{msg.replyTo.author}</div>
+                                    <div className="sx-wa-quote-text text-truncate">
+                                      {msg.replyTo.text}
+                                    </div>
+                                  </div>
+                                )}
+
+                                <ChatMessageMedia
+                                  mediaType={msg.mediaType}
+                                  mediaUrl={msg.mediaUrl}
+                                  audioDuration={msg.audioDuration}
+                                  text={msg.text}
+                                  onZoomImage={setLightboxUrl}
+                                />
+
+                                <div className="sx-wa-meta">
+                                  {msg.viewed && msg.expiresAt && (
+                                    <span
+                                      className="sx-wa-ttl-chip"
+                                      title={`Expira em ${formatRemainingTtl(msg.expiresAt, nowSec)}`}
+                                    >
+                                      <i className="fa fa-clock" aria-hidden="true" />{' '}
+                                      {formatRemainingTtl(msg.expiresAt, nowSec)}
+                                    </span>
+                                  )}
+                                  {msg.edited && <span className="sx-wa-edited">Editada</span>}
+                                  <span className="sx-wa-time tabular-nums">
+                                    {formatMessageClock(msg.createdAt)}
+                                  </span>
+                                  {isMine && (
+                                    <span
+                                      className={`sx-chat-receipt ${
+                                        msg.viewed ? 'sx-chat-receipt--read' : 'sx-chat-receipt--sent'
+                                      }`}
+                                      title={msg.viewed ? 'Mensagem vista' : 'Mensagem enviada'}
+                                      aria-label={msg.viewed ? 'Mensagem vista' : 'Mensagem enviada'}
+                                    >
+                                      <i
+                                        className={`fa ${
+                                          msg.viewed ? 'fa-check-double' : 'fa-check'
+                                        }`}
+                                      />
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
                             </div>
-                          </div>
+                          </React.Fragment>
                         );
                       })
                     )}
@@ -686,15 +1271,53 @@ export const MessagesPage: React.FC = () => {
                   </div>
                 </div>
 
+                {/* Composer Dock with Reply / Edit Preview Banner */}
                 <div
                   className="p-2 p-sm-3 border-top"
                   style={{
                     borderColor: 'rgba(226,232,240,0.09)',
-                    background: '#0d1118',
+                    background: '#0b0f16',
                   }}
                 >
+                  {(replyingTo || editingMsg) && (
+                    <div
+                      className={`sx-wa-compose-banner ${
+                        editingMsg ? 'sx-wa-compose-banner--edit' : ''
+                      }`}
+                    >
+                      <div className="min-w-0 flex-grow-1">
+                        <div className="sx-wa-compose-banner-title">
+                          {editingMsg ? (
+                            <>
+                              <i className="fa-regular fa-pen-to-square me-1" aria-hidden="true" />
+                              Editando mensagem
+                            </>
+                          ) : (
+                            <>
+                              <i className="fa fa-reply me-1" aria-hidden="true" />
+                              Respondendo a {replyingTo?.author}
+                            </>
+                          )}
+                        </div>
+                        <div className="sx-wa-compose-banner-text text-truncate">
+                          {editingMsg ? getMessageSnippet(editingMsg) : replyingTo?.text}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className="sx-wa-search-close flex-shrink-0"
+                        aria-label={editingMsg ? 'Cancelar edição' : 'Cancelar resposta'}
+                        onClick={cancelComposerContext}
+                      >
+                        <i className="fa fa-xmark" />
+                      </button>
+                    </div>
+                  )}
+
                   <ChatComposer
-                    placeholder="Escreva uma mensagem..."
+                    placeholder={
+                      editingMsg ? 'Editar mensagem...' : 'Escreva uma mensagem...'
+                    }
                     text={messageText}
                     onTextChange={handleTextChange}
                     onInputBlur={() => emitTypingEvent(false)}
@@ -712,6 +1335,9 @@ export const MessagesPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {actionSheetModal}
+      {clearConfirmModal}
 
       {lightboxUrl && (
         <div

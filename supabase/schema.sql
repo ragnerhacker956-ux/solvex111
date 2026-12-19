@@ -1497,6 +1497,51 @@ $$;
 
 GRANT EXECUTE ON FUNCTION public.send_direct_message_rpc(TEXT, TEXT) TO authenticated;
 
+CREATE OR REPLACE FUNCTION public.edit_direct_message_rpc(p_message_id INTEGER, p_text TEXT)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_me TEXT := auth.uid()::text;
+  v_clean TEXT := BTRIM(COALESCE(p_text, ''));
+  v_conv_id TEXT;
+  v_latest_id INTEGER;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Autenticação obrigatória.';
+  END IF;
+  IF CHAR_LENGTH(v_clean) = 0 OR CHAR_LENGTH(v_clean) > 4000 THEN
+    RAISE EXCEPTION 'Mensagem inválida.';
+  END IF;
+
+  UPDATE public.direct_messages
+  SET text = v_clean
+  WHERE id = p_message_id
+    AND from_uid = v_me
+  RETURNING conversation_id INTO v_conv_id;
+
+  IF v_conv_id IS NULL THEN
+    RAISE EXCEPTION 'Mensagem não encontrada ou sem permissão para editar.';
+  END IF;
+
+  SELECT id INTO v_latest_id
+  FROM public.direct_messages
+  WHERE conversation_id = v_conv_id
+  ORDER BY created_at DESC, id DESC
+  LIMIT 1;
+
+  IF v_latest_id = p_message_id THEN
+    UPDATE public.conversations
+    SET last_message = LEFT(v_clean, 140)
+    WHERE id = v_conv_id;
+  END IF;
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.edit_direct_message_rpc(INTEGER, TEXT) TO authenticated;
+
 CREATE OR REPLACE FUNCTION public.mark_conversation_read_rpc(p_conv_id TEXT)
 RETURNS VOID
 LANGUAGE plpgsql
@@ -1934,6 +1979,8 @@ CREATE POLICY "conversations_select" ON public.conversations FOR SELECT TO authe
 
 DROP POLICY IF EXISTS "direct_messages_select" ON public.direct_messages;
 CREATE POLICY "direct_messages_select" ON public.direct_messages FOR SELECT TO authenticated USING (from_uid = auth.uid()::text OR to_uid = auth.uid()::text);
+DROP POLICY IF EXISTS "direct_messages_update" ON public.direct_messages;
+CREATE POLICY "direct_messages_update" ON public.direct_messages FOR UPDATE TO authenticated USING (from_uid = auth.uid()::text) WITH CHECK (from_uid = auth.uid()::text);
 DROP POLICY IF EXISTS "direct_messages_delete" ON public.direct_messages;
 CREATE POLICY "direct_messages_delete" ON public.direct_messages FOR DELETE TO authenticated USING (from_uid = auth.uid()::text OR to_uid = auth.uid()::text);
 

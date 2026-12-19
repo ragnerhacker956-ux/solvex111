@@ -239,6 +239,8 @@ export interface DirectMessage {
   mediaType?: 'image' | 'audio' | null;
   mediaUrl?: string;
   audioDuration?: number;
+  edited?: boolean;
+  replyTo?: { author: string; text: string } | null;
   createdAt: number;
 }
 

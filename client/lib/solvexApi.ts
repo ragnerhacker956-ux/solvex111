@@ -2067,6 +2067,8 @@ export async function fetchConversationMessages(conversationId: string): Promise
       mediaType: parsed.mediaType,
       mediaUrl: parsed.mediaUrl,
       audioDuration: parsed.audioDuration,
+      edited: parsed.edited,
+      replyTo: parsed.replyTo,
       createdAt,
     };
   });
@@ -2099,15 +2101,88 @@ export async function fetchConversationMessages(conversationId: string): Promise
 export async function sendDirectMessage(
   toUid: string,
   text: string,
-  media?: ChatMediaPayload | null
+  media?: ChatMediaPayload | null,
+  replyTo?: { author: string; text: string } | null
 ): Promise<void> {
-  const clean = encodeChatMediaMessage({ text, media });
+  const clean = encodeChatMediaMessage({ text, media, replyTo });
   if (!clean) throw new Error('Escreva uma mensagem ou anexe uma mídia antes de enviar.');
   const { error } = await invokeAuthenticatedRpc('send_direct_message_rpc', {
     p_to_uid: toUid,
     p_text: clean,
   });
   if (error) mapSupabaseError('sendDirectMessage', error);
+}
+
+export async function editDirectMessage(
+  messageId: string,
+  text: string,
+  existingMedia?: ChatMediaPayload | null,
+  replyTo?: { author: string; text: string } | null
+): Promise<void> {
+  const idNum = Number(messageId);
+  if (!Number.isInteger(idNum) || idNum <= 0) {
+    throw new Error('Identificador de mensagem inválido.');
+  }
+  const clean = encodeChatMediaMessage({
+    text,
+    media: existingMedia || null,
+    edited: true,
+    replyTo: replyTo || null,
+  });
+  if (!clean) throw new Error('A mensagem não pode ficar vazia.');
+
+  const { error: rpcErr } = await invokeAuthenticatedRpc('edit_direct_message_rpc', {
+    p_message_id: idNum,
+    p_text: clean,
+  });
+  if (!rpcErr) return;
+
+  const rpcMsg = (rpcErr.message || '').toLowerCase();
+  const missingRpc =
+    rpcErr.code === 'PGRST202' ||
+    rpcErr.code === '42883' ||
+    rpcMsg.includes('could not find the function');
+
+  if (!missingRpc) {
+    mapSupabaseError('editDirectMessage', rpcErr);
+  }
+
+  const { uid } = await requireUidAndEmail();
+  const { data: updatedRows, error: updateErr } = await supabase
+    .from('direct_messages')
+    .update({ text: clean })
+    .eq('id', idNum)
+    .eq('from_uid', uid)
+    .select('id');
+
+  if (updateErr) {
+    throw new Error(
+      'Para editar mensagens, execute a atualização de supabase/schema.sql no painel do Supabase.'
+    );
+  }
+  if (!updatedRows || updatedRows.length === 0) {
+    throw new Error(
+      'Edição indisponível até aplicar a permissão de UPDATE em supabase/schema.sql no Supabase.'
+    );
+  }
+}
+
+export async function deleteDirectMessage(messageId: string): Promise<void> {
+  const idNum = Number(messageId);
+  if (!Number.isInteger(idNum) || idNum <= 0) {
+    throw new Error('Identificador de mensagem inválido.');
+  }
+  const { error } = await supabase.from('direct_messages').delete().eq('id', idNum);
+  if (error) mapSupabaseError('deleteDirectMessage', error);
+}
+
+export async function clearConversationMessages(conversationId: string): Promise<void> {
+  if (!conversationId) return;
+  const { error } = await supabase
+    .from('direct_messages')
+    .delete()
+    .eq('conversation_id', conversationId);
+  if (error) mapSupabaseError('clearConversationMessages', error);
 }
 
 export async function markConversationRead(conversationId: string): Promise<void> {
