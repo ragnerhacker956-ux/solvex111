@@ -82,6 +82,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </Link>
 
         <Link
+          to="/lives"
+          className={`sx-sidebar-link ${
+            currentPath.startsWith('/lives') || currentPath.startsWith('/live/') ? 'active' : ''
+          }`}
+          onClick={onCloseMobile}
+        >
+          <i className="fa fa-tower-broadcast text-danger" aria-hidden="true" />
+          <span>Ao Vivo</span>
+        </Link>
+
+        <Link
           to="/training"
           className={`sx-sidebar-link ${currentPath.startsWith('/training') ? 'active' : ''}`}
           onClick={onCloseMobile}

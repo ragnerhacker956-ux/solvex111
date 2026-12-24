@@ -12,6 +12,8 @@ import { GroupsAllPage } from './pages/GroupsAllPage';
 import { HomePage } from './pages/HomePage';
 import { LabPage } from './pages/LabPage';
 import { LandingPage } from './pages/LandingPage';
+import { LiveRoomPage } from './pages/LiveRoomPage';
+import { LivesHubPage } from './pages/LivesHubPage';
 import { LoginPage } from './pages/LoginPage';
 import { MessagesPage } from './pages/MessagesPage';
 import { NotificationsPage } from './pages/NotificationsPage';
@@ -206,6 +208,8 @@ const AppRoutes: React.FC = () => {
         <Route path="/home" element={requireMember(<HomePage />)} />
         <Route path="/reels" element={requireMember(<ReelsPage />)} />
         <Route path="/reels/:id" element={requireMember(<ReelsPage />)} />
+        <Route path="/lives" element={requireMember(<LivesHubPage />)} />
+        <Route path="/live/:roomId" element={requireMember(<LiveRoomPage />)} />
         <Route path="/u/:username" element={requireMember(<ProfilePage />)} />
         <Route path="/u/:username/:subpage" element={requireMember(<ProfilePage />)} />
         <Route path="/friends" element={requireMember(<FriendsPage />)} />

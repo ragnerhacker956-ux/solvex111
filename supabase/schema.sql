@@ -2204,5 +2204,106 @@ EXCEPTION WHEN OTHERS THEN
 END;
 $$;
 
+-- 7B. LIVES ONLINE (TRANSMISSÕES EM TEMPO REAL)
+CREATE TABLE IF NOT EXISTS public.live_streams (
+  id SERIAL PRIMARY KEY,
+  room_id TEXT NOT NULL UNIQUE,
+  host_uid TEXT NOT NULL REFERENCES public.users(uid) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  category TEXT NOT NULL DEFAULT 'Geral',
+  quality_preset TEXT NOT NULL DEFAULT '1080p30',
+  source_mode TEXT NOT NULL DEFAULT 'camera',
+  status TEXT NOT NULL DEFAULT 'live',
+  viewer_count INTEGER NOT NULL DEFAULT 1,
+  likes_count INTEGER NOT NULL DEFAULT 0,
+  started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  ended_at TIMESTAMPTZ
+);
+
+CREATE INDEX IF NOT EXISTS idx_live_streams_status_started ON public.live_streams (status, started_at DESC);
+
+CREATE TABLE IF NOT EXISTS public.live_stream_messages (
+  id SERIAL PRIMARY KEY,
+  room_id TEXT NOT NULL,
+  author_uid TEXT NOT NULL REFERENCES public.users(uid) ON DELETE CASCADE,
+  is_host BOOLEAN NOT NULL DEFAULT FALSE,
+  text TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_live_stream_messages_room_created ON public.live_stream_messages (room_id, created_at ASC);
+
+ALTER TABLE public.live_streams ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.live_stream_messages ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "live_streams_select" ON public.live_streams;
+CREATE POLICY "live_streams_select" ON public.live_streams FOR SELECT TO authenticated USING (TRUE);
+DROP POLICY IF EXISTS "live_streams_insert" ON public.live_streams;
+CREATE POLICY "live_streams_insert" ON public.live_streams FOR INSERT TO authenticated WITH CHECK (host_uid = auth.uid()::text);
+DROP POLICY IF EXISTS "live_streams_update" ON public.live_streams;
+CREATE POLICY "live_streams_update" ON public.live_streams FOR UPDATE TO authenticated USING (host_uid = auth.uid()::text OR public.is_solvex_admin());
+DROP POLICY IF EXISTS "live_streams_delete" ON public.live_streams;
+CREATE POLICY "live_streams_delete" ON public.live_streams FOR DELETE TO authenticated USING (host_uid = auth.uid()::text OR public.is_solvex_admin());
+
+DROP POLICY IF EXISTS "live_stream_messages_select" ON public.live_stream_messages;
+CREATE POLICY "live_stream_messages_select" ON public.live_stream_messages FOR SELECT TO authenticated USING (TRUE);
+DROP POLICY IF EXISTS "live_stream_messages_insert" ON public.live_stream_messages;
+CREATE POLICY "live_stream_messages_insert" ON public.live_stream_messages FOR INSERT TO authenticated WITH CHECK (author_uid = auth.uid()::text);
+DROP POLICY IF EXISTS "live_stream_messages_delete" ON public.live_stream_messages;
+CREATE POLICY "live_stream_messages_delete" ON public.live_stream_messages FOR DELETE TO authenticated USING (
+  author_uid = auth.uid()::text
+  OR public.is_solvex_admin()
+  OR EXISTS (
+    SELECT 1 FROM public.live_streams ls
+    WHERE ls.room_id = live_stream_messages.room_id
+      AND ls.host_uid = auth.uid()::text
+  )
+);
+
+CREATE OR REPLACE FUNCTION public.increment_live_likes_rpc(p_room_id TEXT)
+RETURNS INTEGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_likes INTEGER;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Autenticação obrigatória.';
+  END IF;
+
+  UPDATE public.live_streams
+  SET likes_count = likes_count + 1
+  WHERE room_id = p_room_id
+  RETURNING likes_count INTO v_likes;
+
+  RETURN COALESCE(v_likes, 0);
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.increment_live_likes_rpc(TEXT) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.end_live_stream_rpc(p_room_id TEXT)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Autenticação obrigatória.';
+  END IF;
+
+  UPDATE public.live_streams
+  SET status = 'ended', ended_at = NOW(), viewer_count = 0
+  WHERE room_id = p_room_id
+    AND (host_uid = auth.uid()::text OR public.is_solvex_admin());
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.end_live_stream_rpc(TEXT) TO authenticated;
+
 -- 8. RECARREGAR CACHE DO ESQUEMA POSTGREST
 NOTIFY pgrst, 'reload schema';

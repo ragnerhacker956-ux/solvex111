@@ -229,6 +229,21 @@ export const HomePage: React.FC = () => {
               </div>
             </div>
 
+            <Link to="/lives" className="sx-live-feed-strip mb-3 text-decoration-none">
+              <span className="d-flex align-items-center gap-2 min-w-0">
+                <span className="sx-live-dot" aria-hidden="true" />
+                <span className="fw-semibold text-light small text-truncate">
+                  Lives ao Vivo em HD
+                </span>
+                <span className="text-secondary small d-none d-sm-inline text-truncate">
+                  · Transmite câmera ou ecrã em 1080p60
+                </span>
+              </span>
+              <span className="sx-live-feed-cta flex-shrink-0">
+                Abrir <i className="fa fa-arrow-right ms-1" aria-hidden="true" />
+              </span>
+            </Link>
+
             {/* Connection Requests on Mobile */}
             {incomingReqs.length > 0 && (
               <div className="d-lg-none sx-card mb-3">

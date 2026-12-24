@@ -467,3 +467,77 @@ export interface AdminDashboardData {
   trainingByCategory: AdminCategoryBreakdownItem[];
   rankDistribution: AdminRankBreakdownItem[];
 }
+
+export type LiveQualityPreset = '720p30' | '1080p30' | '1080p60';
+export type LiveSourceMode = 'camera' | 'screen' | 'pip';
+export type LiveStatus = 'live' | 'ended';
+
+export interface LiveStreamRecord {
+  id: string;
+  roomId: string;
+  hostUid: string;
+  hostUsername: string;
+  hostName: string;
+  hostAvatar: string;
+  hostRankTitle: string;
+  hostRankColor: string;
+  title: string;
+  description: string;
+  category: string;
+  qualityPreset: LiveQualityPreset;
+  sourceMode: LiveSourceMode;
+  status: LiveStatus;
+  viewerCount: number;
+  likesCount: number;
+  startedAt: number;
+  endedAt: number | null;
+}
+
+export interface LiveViewerPresence {
+  uid: string;
+  clientId: string;
+  username: string;
+  fullname: string;
+  avatarUrl: string;
+  rankTitle: string;
+  rankColor: string;
+  isHost: boolean;
+  joinedAt: number;
+  parentClientId: string | null;
+  hopDepth: number;
+  relayReady: boolean;
+  childrenCount: number;
+}
+
+export interface LiveChatMessage {
+  id: string;
+  roomId: string;
+  uid: string;
+  username: string;
+  fullname: string;
+  avatarUrl: string;
+  rankTitle: string;
+  rankColor: string;
+  isHost: boolean;
+  text: string;
+  createdAt: number;
+}
+
+export interface LiveFloatingReaction {
+  id: string;
+  type: ReactionType;
+  senderName: string;
+  offsetPct: number;
+  createdAt: number;
+}
+
+export interface LiveConnectionStats {
+  width: number;
+  height: number;
+  fps: number;
+  bitrateKbps: number;
+  rttMs: number;
+  codec: string;
+  connectionState: RTCPeerConnectionState | 'idle';
+  hopDepth: number;
+}
