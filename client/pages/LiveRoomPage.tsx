@@ -101,6 +101,7 @@ export const LiveRoomPage: React.FC = () => {
   const [likesCount, setLikesCount] = useState<number>(locState.liveMeta?.likesCount || 0);
   const [showViewersModal, setShowViewersModal] = useState(false);
   const [showEndConfirm, setShowEndConfirm] = useState(false);
+  const [showFullDesc, setShowFullDesc] = useState(false);
   const [stats, setStats] = useState<LiveConnectionStats>({
     width: 0,
     height: 0,
@@ -1266,18 +1267,19 @@ export const LiveRoomPage: React.FC = () => {
     showViewersModal && typeof document !== 'undefined'
       ? createPortal(
           <div
-            className="sx-reel-sheet-backdrop align-items-center p-2 p-sm-4"
+            className="sx-reel-sheet-backdrop align-items-end align-items-sm-center p-0 p-sm-4"
             role="dialog"
             aria-modal="true"
             aria-label="Espectadores online"
             onClick={() => setShowViewersModal(false)}
           >
             <div
-              className="sx-card w-100 overflow-hidden"
+              className="sx-card w-100 sx-live-modal sx-live-sheet-modal overflow-hidden"
               style={{ maxWidth: 420 }}
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="sx-card-header d-flex align-items-center justify-content-between">
+              <div className="sx-live-sheet-handle d-sm-none" aria-hidden="true" />
+              <div className="sx-card-header d-flex align-items-center justify-content-between sx-live-modal-header">
                 <span className="fw-semibold">
                   <i className="fa fa-users text-danger me-2" />
                   Na sala agora ({participants.length})
@@ -1291,7 +1293,7 @@ export const LiveRoomPage: React.FC = () => {
                   <i className="fa fa-xmark" />
                 </button>
               </div>
-              <div className="sx-card-body p-2" style={{ maxHeight: '60dvh', overflowY: 'auto' }}>
+              <div className="sx-live-modal-body sx-live-viewers-body p-2">
                 {participants.map((p) => (
                   <Link
                     key={p.clientId}
@@ -1331,34 +1333,41 @@ export const LiveRoomPage: React.FC = () => {
     showEndConfirm && typeof document !== 'undefined'
       ? createPortal(
           <div
-            className="sx-reel-sheet-backdrop align-items-center p-2 p-sm-4"
+            className="sx-reel-sheet-backdrop align-items-end align-items-sm-center p-0 p-sm-4"
             role="dialog"
             aria-modal="true"
             aria-label="Encerrar transmissão"
             onClick={() => setShowEndConfirm(false)}
           >
             <div
-              className="sx-card w-100"
+              className="sx-card w-100 sx-live-modal sx-live-sheet-modal"
               style={{ maxWidth: 400 }}
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="sx-card-header fw-bold">Encerrar transmissão ao vivo?</div>
-              <div className="sx-card-body">
-                <p className="small text-secondary mb-3">
+              <div className="sx-live-sheet-handle d-sm-none" aria-hidden="true" />
+              <div className="sx-card-header fw-bold sx-live-modal-header">
+                Encerrar transmissão ao vivo?
+              </div>
+              <div className="sx-live-modal-body">
+                <p className="small text-secondary mb-0">
                   Todos os espectadores ({viewerCount}) serão desconectados da live imediatamente.
                 </p>
-                <div className="d-flex justify-content-end gap-2">
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    onClick={() => setShowEndConfirm(false)}
-                  >
-                    Continuar ao Vivo
-                  </button>
-                  <button type="button" className="btn btn-danger btn-sm" onClick={handleEndLive}>
-                    Encerrar Agora
-                  </button>
-                </div>
+              </div>
+              <div className="sx-live-modal-footer">
+                <button
+                  type="button"
+                  className="btn btn-secondary sx-live-modal-btn"
+                  onClick={() => setShowEndConfirm(false)}
+                >
+                  Continuar ao Vivo
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-danger sx-live-modal-btn"
+                  onClick={handleEndLive}
+                >
+                  Encerrar Agora
+                </button>
               </div>
             </div>
           </div>,
@@ -1375,15 +1384,19 @@ export const LiveRoomPage: React.FC = () => {
         </div>
       )}
 
-      <div className="d-flex align-items-center justify-content-between gap-2 mb-2">
-        <Link to="/lives" className="btn btn-secondary btn-sm d-inline-flex align-items-center gap-2">
+      <div className="sx-live-topbar mb-2">
+        <Link
+          to="/lives"
+          className="btn btn-secondary btn-sm d-inline-flex align-items-center gap-2 sx-live-top-btn flex-shrink-0"
+        >
           <i className="fa fa-arrow-left" />
           <span>Lives</span>
         </Link>
-        <div className="d-flex align-items-center gap-2">
+        <div className="d-flex align-items-center gap-2 flex-nowrap flex-shrink-0">
           <button
             type="button"
-            className="btn btn-secondary btn-sm d-inline-flex align-items-center gap-2"
+            className="btn btn-secondary btn-sm d-inline-flex align-items-center gap-1 gap-sm-2 sx-live-top-btn"
+            aria-label={`${viewerCount} espectadores online`}
             onClick={() => setShowViewersModal(true)}
           >
             <i className="fa fa-eye text-danger" />
@@ -1391,7 +1404,8 @@ export const LiveRoomPage: React.FC = () => {
           </button>
           <button
             type="button"
-            className="btn btn-secondary btn-sm d-inline-flex align-items-center gap-2"
+            className="btn btn-secondary btn-sm d-inline-flex align-items-center gap-2 sx-live-top-btn"
+            aria-label="Partilhar link da live"
             onClick={handleCopyInvite}
           >
             <i className="fa fa-share-nodes" />
@@ -1400,7 +1414,7 @@ export const LiveRoomPage: React.FC = () => {
           {isHost && (
             <button
               type="button"
-              className="btn btn-danger btn-sm d-inline-flex align-items-center gap-2"
+              className="btn btn-danger btn-sm d-inline-flex align-items-center gap-1 gap-sm-2 sx-live-top-btn"
               onClick={() => setShowEndConfirm(true)}
             >
               <i className="fa fa-stop" />
@@ -1412,156 +1426,163 @@ export const LiveRoomPage: React.FC = () => {
 
       <div className="sx-live-layout">
         {/* LEFT / MAIN STAGE */}
-        <div className="sx-live-main">
-          <div ref={stageRef} className="sx-live-stage">
-            <video
-              ref={videoRef}
-              className={`sx-live-video ${
-                isHost && sourceMode === 'camera' && facingMode === 'user' ? 'sx-live-video-mirror' : ''
-              }`}
-              playsInline
-              autoPlay
-              muted={isHost || viewerMuted}
-            />
+        <div className="sx-live-main min-w-0">
+          <div className="sx-live-stage-shell">
+            <div ref={stageRef} className="sx-live-stage">
+              <video
+                ref={videoRef}
+                className={`sx-live-video ${
+                  isHost && sourceMode === 'camera' && facingMode === 'user'
+                    ? 'sx-live-video-mirror'
+                    : ''
+                }`}
+                playsInline
+                autoPlay
+                muted={isHost || viewerMuted}
+              />
 
-            {/* Floating Neon Solvex Reactions */}
-            <div className="sx-live-reactions-layer" aria-hidden="true">
-              {floatingReactions.map((rx) => (
-                <div
-                  key={rx.id}
-                  className="sx-live-float-rx"
-                  style={{ left: `${rx.offsetPct}%` }}
-                >
-                  <ReactionIcon type={rx.type} size={34} />
-                </div>
-              ))}
-            </div>
-
-            {/* Stage Top Overlay */}
-            <div className="sx-live-stage-top">
-              <span className="sx-live-badge-pulse">
-                <span className="sx-live-dot" />
-                AO VIVO
-              </span>
-              {liveMeta?.startedAt && (
-                <span className="sx-live-card-chip tabular-nums">
-                  {formatLiveDuration(liveMeta.startedAt, nowTick)}
-                </span>
-              )}
-              <span className="sx-live-card-chip">
-                {stats.height > 0
-                  ? `${stats.height}p${stats.fps >= 45 ? stats.fps : ''}`
-                  : LIVE_QUALITY_PRESETS[qualityPreset].shortLabel}
-                {stats.codec ? ` · ${stats.codec}` : ''}
-              </span>
-              {stats.bitrateKbps > 0 && (
-                <span className="sx-live-card-chip d-none d-sm-inline-flex tabular-nums">
-                  {stats.bitrateKbps >= 1000
-                    ? `${(stats.bitrateKbps / 1000).toFixed(1)} Mbps`
-                    : `${stats.bitrateKbps} kbps`}
-                </span>
-              )}
-              {!isHost && stats.rttMs > 0 && (
-                <span className="sx-live-card-chip d-none d-md-inline-flex tabular-nums">
-                  {stats.rttMs} ms
-                </span>
-              )}
-            </div>
-
-            {/* Loading / Error overlay */}
-            {!streamReady && !mediaError && (
-              <div className="sx-live-stage-placeholder">
-                <div className="spinner-border text-danger mb-2" role="status" />
-                <div className="small text-light fw-semibold">
-                  {initializing
-                    ? 'A preparar sala ao vivo...'
-                    : isHost
-                    ? 'A iniciar câmera e microfone...'
-                    : 'A ligar à transmissão em alta qualidade...'}
-                </div>
-              </div>
-            )}
-
-            {streamReady && audioOnlyLive && !mediaError && (
-              <div className="sx-live-stage-placeholder text-center px-3">
-                <div className="mb-3">
-                  <UserAvatar
-                    user={{
-                      fullname: liveMeta?.hostName || profile.fullname,
-                      avatarUrl: liveMeta?.hostAvatar || profile.avatarUrl || DEFAULT_AVATAR,
-                      lastActivity: Math.floor(Date.now() / 1000),
-                    }}
-                    size={84}
-                  />
-                </div>
-                <div className="small fw-semibold text-light d-flex align-items-center gap-2">
-                  <span className="sx-live-dot" aria-hidden="true" />
-                  Transmissão de áudio ao vivo
-                </div>
-                {isHost && canToggleScreen && (
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-sm mt-3 d-inline-flex align-items-center gap-2"
-                    onClick={() => handleChangeSource('screen')}
+              {/* Floating Neon Solvex Reactions */}
+              <div className="sx-live-reactions-layer" aria-hidden="true">
+                {floatingReactions.map((rx) => (
+                  <div
+                    key={rx.id}
+                    className="sx-live-float-rx"
+                    style={{ left: `${rx.offsetPct}%` }}
                   >
-                    <i className="fa fa-display" />
-                    Partilhar Ecrã
-                  </button>
+                    <ReactionIcon type={rx.type} size={32} />
+                  </div>
+                ))}
+              </div>
+
+              {/* Stage Top Overlay */}
+              <div className="sx-live-stage-top">
+                <span className="sx-live-badge-pulse">
+                  <span className="sx-live-dot" />
+                  AO VIVO
+                </span>
+                {liveMeta?.startedAt && (
+                  <span className="sx-live-card-chip tabular-nums">
+                    {formatLiveDuration(liveMeta.startedAt, nowTick)}
+                  </span>
+                )}
+                <span className="sx-live-card-chip">
+                  {stats.height > 0
+                    ? `${stats.height}p${stats.fps >= 45 ? stats.fps : ''}`
+                    : LIVE_QUALITY_PRESETS[qualityPreset].shortLabel}
+                  {stats.codec ? (
+                    <span className="d-none d-sm-inline">{` · ${stats.codec}`}</span>
+                  ) : null}
+                </span>
+                {stats.bitrateKbps > 0 && (
+                  <span className="sx-live-card-chip d-none d-sm-inline-flex tabular-nums">
+                    {stats.bitrateKbps >= 1000
+                      ? `${(stats.bitrateKbps / 1000).toFixed(1)} Mbps`
+                      : `${stats.bitrateKbps} kbps`}
+                  </span>
+                )}
+                {!isHost && stats.rttMs > 0 && (
+                  <span className="sx-live-card-chip d-none d-md-inline-flex tabular-nums">
+                    {stats.rttMs} ms
+                  </span>
                 )}
               </div>
-            )}
 
-            {mediaError && (
-              <div className="sx-live-stage-placeholder px-3 text-center">
-                <i className="fa fa-video-slash fa-2x text-danger mb-2" />
-                <div className="small text-light mb-3" style={{ maxWidth: 400 }}>
-                  {mediaError}
+              {/* Loading / Error overlay */}
+              {!streamReady && !mediaError && (
+                <div className="sx-live-stage-placeholder px-3 text-center">
+                  <div className="spinner-border text-danger mb-2" role="status" />
+                  <div className="small text-light fw-semibold">
+                    {initializing
+                      ? 'A preparar sala ao vivo...'
+                      : isHost
+                      ? 'A iniciar câmera e microfone...'
+                      : 'A ligar à transmissão em alta qualidade...'}
+                  </div>
                 </div>
-                {isHost && (
-                  <div className="d-flex flex-wrap justify-content-center gap-2">
-                    {canToggleScreen && (
-                      <button
-                        type="button"
-                        className="btn btn-primary btn-sm d-inline-flex align-items-center gap-2"
-                        onClick={() => handleChangeSource('screen')}
-                      >
-                        <i className="fa fa-display" />
-                        Partilhar Ecrã
-                      </button>
-                    )}
+              )}
+
+              {streamReady && audioOnlyLive && !mediaError && (
+                <div className="sx-live-stage-placeholder text-center px-3">
+                  <div className="sx-live-audio-avatar mb-2 mb-sm-3">
+                    <UserAvatar
+                      user={{
+                        fullname: liveMeta?.hostName || profile.fullname,
+                        avatarUrl: liveMeta?.hostAvatar || profile.avatarUrl || DEFAULT_AVATAR,
+                        lastActivity: Math.floor(Date.now() / 1000),
+                      }}
+                      size={80}
+                    />
+                  </div>
+                  <div className="small fw-semibold text-light d-flex align-items-center gap-2">
+                    <span className="sx-live-dot" aria-hidden="true" />
+                    Transmissão de áudio ao vivo
+                  </div>
+                  {isHost && canToggleScreen && (
                     <button
                       type="button"
-                      className="btn btn-secondary btn-sm d-inline-flex align-items-center gap-2"
-                      onClick={() =>
-                        startHostSource(sourceMode, qualityPreset, facingMode).catch((err) => {
-                          setMediaError(formatMediaCaptureError(err, sourceMode));
-                        })
-                      }
+                      className="btn btn-primary btn-sm mt-2 mt-sm-3 d-inline-flex align-items-center gap-2"
+                      onClick={() => handleChangeSource('screen')}
                     >
-                      <i className="fa fa-rotate-right" />
-                      Tentar novamente
+                      <i className="fa fa-display" />
+                      Partilhar Ecrã
                     </button>
+                  )}
+                </div>
+              )}
+
+              {mediaError && (
+                <div className="sx-live-stage-placeholder px-3 text-center">
+                  <i className="fa fa-video-slash fa-lg text-danger mb-2" />
+                  <div className="small text-light mb-2 mb-sm-3 sx-live-error-text">
+                    {mediaError}
                   </div>
-                )}
-              </div>
-            )}
+                  {isHost && (
+                    <div className="d-flex flex-wrap justify-content-center gap-2">
+                      {canToggleScreen && (
+                        <button
+                          type="button"
+                          className="btn btn-primary btn-sm d-inline-flex align-items-center gap-2"
+                          onClick={() => handleChangeSource('screen')}
+                        >
+                          <i className="fa fa-display" />
+                          Partilhar Ecrã
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm d-inline-flex align-items-center gap-2"
+                        onClick={() =>
+                          startHostSource(sourceMode, qualityPreset, facingMode).catch((err) => {
+                            setMediaError(formatMediaCaptureError(err, sourceMode));
+                          })
+                        }
+                      >
+                        <i className="fa fa-rotate-right" />
+                        Tentar novamente
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
 
-            {!isHost && autoplayBlocked && streamReady && (
-              <button type="button" className="sx-live-unmute-cta" onClick={handleUnmuteViewer}>
-                <i className="fa fa-volume-xmark me-2" />
-                Ativar Áudio
-              </button>
-            )}
+              {!isHost && autoplayBlocked && streamReady && (
+                <button type="button" className="sx-live-unmute-cta" onClick={handleUnmuteViewer}>
+                  <i className="fa fa-volume-xmark me-2" />
+                  Ativar Áudio
+                </button>
+              )}
+            </div>
 
-            {/* Stage Bottom Controls */}
+            {/* Stage Controls — overlaid on desktop, dedicated dock below video on mobile */}
             <div className="sx-live-stage-controls">
               {isHost ? (
-                <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 w-100">
-                  <div className="d-flex align-items-center gap-2">
+                <div className="sx-live-ctrl-row">
+                  <div className="sx-live-ctrl-group">
                     <button
                       type="button"
                       className={`sx-live-ctrl-btn ${micMuted ? 'off' : ''}`}
                       title={micMuted ? 'Ativar microfone' : 'Silenciar microfone'}
+                      aria-label={micMuted ? 'Ativar microfone' : 'Silenciar microfone'}
                       onClick={handleToggleMic}
                     >
                       <i className={`fa ${micMuted ? 'fa-microphone-slash' : 'fa-microphone'}`} />
@@ -1570,6 +1591,7 @@ export const LiveRoomPage: React.FC = () => {
                       type="button"
                       className={`sx-live-ctrl-btn ${camOff ? 'off' : ''}`}
                       title={camOff ? 'Ligar câmera' : 'Desligar câmera'}
+                      aria-label={camOff ? 'Ligar câmera' : 'Desligar câmera'}
                       onClick={handleToggleCam}
                     >
                       <i className={`fa ${camOff ? 'fa-video-slash' : 'fa-video'}`} />
@@ -1578,6 +1600,7 @@ export const LiveRoomPage: React.FC = () => {
                       type="button"
                       className="sx-live-ctrl-btn d-md-none"
                       title="Trocar câmera"
+                      aria-label="Trocar câmera"
                       onClick={handleSwitchCamera}
                     >
                       <i className="fa fa-camera-rotate" />
@@ -1588,6 +1611,7 @@ export const LiveRoomPage: React.FC = () => {
                           type="button"
                           className={`sx-live-ctrl-btn ${sourceMode === 'screen' ? 'active' : ''}`}
                           title="Partilhar apenas ecrã"
+                          aria-label="Partilhar apenas ecrã"
                           onClick={() =>
                             handleChangeSource(sourceMode === 'screen' ? 'camera' : 'screen')
                           }
@@ -1598,6 +1622,7 @@ export const LiveRoomPage: React.FC = () => {
                           type="button"
                           className={`sx-live-ctrl-btn ${sourceMode === 'pip' ? 'active' : ''}`}
                           title="Câmera + Ecrã (PiP)"
+                          aria-label="Câmera + Ecrã (PiP)"
                           onClick={() =>
                             handleChangeSource(sourceMode === 'pip' ? 'camera' : 'pip')
                           }
@@ -1608,7 +1633,7 @@ export const LiveRoomPage: React.FC = () => {
                     )}
                   </div>
 
-                  <div className="d-flex align-items-center gap-2">
+                  <div className="sx-live-ctrl-group flex-shrink-0">
                     <select
                       aria-label="Qualidade da transmissão"
                       className="form-select form-select-sm sx-live-quality-select"
@@ -1625,6 +1650,7 @@ export const LiveRoomPage: React.FC = () => {
                       type="button"
                       className="sx-live-ctrl-btn"
                       title="Ecrã inteiro"
+                      aria-label="Ecrã inteiro"
                       onClick={handleToggleFullscreen}
                     >
                       <i className="fa fa-expand" />
@@ -1632,12 +1658,13 @@ export const LiveRoomPage: React.FC = () => {
                   </div>
                 </div>
               ) : (
-                <div className="d-flex align-items-center justify-content-between gap-2 w-100">
-                  <div className="d-flex align-items-center gap-2">
+                <div className="sx-live-ctrl-row">
+                  <div className="sx-live-ctrl-group">
                     <button
                       type="button"
                       className={`sx-live-ctrl-btn ${viewerMuted ? 'off' : ''}`}
                       title={viewerMuted ? 'Ativar áudio' : 'Silenciar'}
+                      aria-label={viewerMuted ? 'Ativar áudio' : 'Silenciar'}
                       onClick={() => {
                         if (viewerMuted) handleUnmuteViewer();
                         else {
@@ -1666,12 +1693,20 @@ export const LiveRoomPage: React.FC = () => {
                         }
                       }}
                     />
+                    {stats.bitrateKbps > 0 && (
+                      <span className="small text-secondary tabular-nums d-sm-none ms-1">
+                        {stats.bitrateKbps >= 1000
+                          ? `${(stats.bitrateKbps / 1000).toFixed(1)} Mbps`
+                          : `${stats.bitrateKbps} kbps`}
+                      </span>
+                    )}
                   </div>
-                  <div className="d-flex align-items-center gap-2">
+                  <div className="sx-live-ctrl-group flex-shrink-0">
                     <button
                       type="button"
                       className="sx-live-ctrl-btn"
                       title="Picture-in-Picture"
+                      aria-label="Picture-in-Picture"
                       onClick={handleTogglePiP}
                     >
                       <i className="fa fa-up-right-from-square" />
@@ -1680,6 +1715,7 @@ export const LiveRoomPage: React.FC = () => {
                       type="button"
                       className="sx-live-ctrl-btn"
                       title="Ecrã inteiro"
+                      aria-label="Ecrã inteiro"
                       onClick={handleToggleFullscreen}
                     >
                       <i className="fa fa-expand" />
@@ -1691,19 +1727,19 @@ export const LiveRoomPage: React.FC = () => {
           </div>
 
           {/* Host Info + Reactions Bar */}
-          <div className="sx-card mt-2 p-3">
-            <div className="d-flex flex-wrap align-items-start justify-content-between gap-2">
-              <div className="d-flex align-items-center gap-2 min-w-0">
+          <div className="sx-card mt-2 p-2 p-sm-3 sx-live-info-card">
+            <div className="d-flex align-items-center justify-content-between gap-2">
+              <div className="d-flex align-items-center gap-2 min-w-0 flex-grow-1">
                 <UserAvatar
                   user={{
                     fullname: liveMeta?.hostName || profile.fullname,
                     avatarUrl: liveMeta?.hostAvatar || profile.avatarUrl || DEFAULT_AVATAR,
                     lastActivity: Math.floor(Date.now() / 1000),
                   }}
-                  size={44}
+                  size={40}
                 />
-                <div className="min-w-0">
-                  <h1 className="h6 fw-bold text-light mb-0 text-truncate">
+                <div className="min-w-0 flex-grow-1">
+                  <h1 className="h6 fw-bold text-light mb-0 sx-live-room-title">
                     {liveMeta?.title || 'Transmissão ao Vivo Solvex'}
                   </h1>
                   <div className="small text-secondary text-truncate">
@@ -1712,29 +1748,47 @@ export const LiveRoomPage: React.FC = () => {
                   </div>
                 </div>
               </div>
-              <div className="d-flex align-items-center gap-2">
+              <div className="d-flex align-items-center gap-2 flex-shrink-0">
                 <span className="sx-live-stat-pill">
                   <i className="fa fa-heart text-danger" />
                   <span className="tabular-nums">{likesCount}</span>
                 </span>
+                {liveMeta?.description && (
+                  <button
+                    type="button"
+                    className="sx-icon-btn d-md-none"
+                    aria-label={showFullDesc ? 'Ocultar descrição' : 'Ver descrição'}
+                    aria-expanded={showFullDesc}
+                    onClick={() => setShowFullDesc((v) => !v)}
+                  >
+                    <i className={`fa ${showFullDesc ? 'fa-chevron-up' : 'fa-chevron-down'}`} />
+                  </button>
+                )}
               </div>
             </div>
 
             {liveMeta?.description && (
-              <p className="small text-secondary mt-2 mb-0">{liveMeta.description}</p>
+              <p
+                className={`small text-secondary mt-2 mb-0 ${
+                  showFullDesc ? '' : 'd-none d-md-block'
+                }`}
+              >
+                {liveMeta.description}
+              </p>
             )}
 
-            <div className="sx-live-rx-bar mt-3 pt-2 border-top border-secondary border-opacity-25">
+            <div className="sx-live-rx-bar mt-2 pt-2 border-top border-secondary border-opacity-25">
               {LIVE_REACTIONS.map((item) => (
                 <button
                   key={item.type}
                   type="button"
                   className="sx-live-rx-btn"
                   title={item.label}
+                  aria-label={item.label}
                   onClick={() => handleSendReaction(item.type)}
                 >
-                  <ReactionIcon type={item.type} size={26} />
-                  <span className="d-none d-sm-inline">{item.label}</span>
+                  <ReactionIcon type={item.type} size={24} />
+                  <span>{item.label}</span>
                 </button>
               ))}
             </div>
@@ -1742,7 +1796,7 @@ export const LiveRoomPage: React.FC = () => {
         </div>
 
         {/* RIGHT / LIVE CHAT PANEL */}
-        <aside className="sx-card sx-live-chat" aria-label="Chat ao vivo">
+        <aside className="sx-card sx-live-chat min-w-0" aria-label="Chat ao vivo">
           <div className="sx-card-header d-flex align-items-center justify-content-between py-2 px-3">
             <span className="small fw-bold d-flex align-items-center gap-2">
               <i className="fa fa-comments text-danger" />
@@ -1807,7 +1861,7 @@ export const LiveRoomPage: React.FC = () => {
           <form className="sx-live-chat-form" onSubmit={handleSendChat}>
             <input
               type="text"
-              className="form-control form-control-sm"
+              className="form-control sx-live-chat-input"
               placeholder="Escreve no chat ao vivo..."
               maxLength={500}
               value={chatInput}
@@ -1815,7 +1869,7 @@ export const LiveRoomPage: React.FC = () => {
             />
             <button
               type="submit"
-              className="btn btn-primary btn-sm px-3"
+              className="btn btn-primary sx-live-chat-send flex-shrink-0"
               disabled={!chatInput.trim() || sendingMsg}
               aria-label="Enviar mensagem"
             >

@@ -194,25 +194,26 @@ export const LivesHubPage: React.FC = () => {
     showCreate && typeof document !== 'undefined'
       ? createPortal(
           <div
-            className="sx-reel-sheet-backdrop align-items-center p-2 p-sm-4"
+            className="sx-reel-sheet-backdrop align-items-end align-items-sm-center p-0 p-sm-4"
             role="dialog"
             aria-modal="true"
             aria-label="Criar nova transmissão ao vivo"
             onClick={() => !creating && setShowCreate(false)}
           >
             <div
-              className="sx-card w-100 sx-live-modal"
+              className="sx-card w-100 sx-live-modal sx-live-sheet-modal"
               style={{ maxWidth: 520 }}
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="sx-card-header d-flex align-items-center justify-content-between gap-2">
-                <span className="d-flex align-items-center gap-2 fw-bold">
+              <div className="sx-live-sheet-handle d-sm-none" aria-hidden="true" />
+              <div className="sx-card-header d-flex align-items-center justify-content-between gap-2 sx-live-modal-header">
+                <span className="d-flex align-items-center gap-2 fw-bold text-truncate">
                   <span className="sx-live-dot" aria-hidden="true" />
-                  Iniciar Transmissão ao Vivo
+                  <span className="text-truncate">Iniciar Transmissão ao Vivo</span>
                 </span>
                 <button
                   type="button"
-                  className="sx-icon-btn"
+                  className="sx-icon-btn flex-shrink-0"
                   aria-label="Fechar"
                   disabled={creating}
                   onClick={() => setShowCreate(false)}
@@ -220,112 +221,117 @@ export const LivesHubPage: React.FC = () => {
                   <i className="fa fa-xmark" />
                 </button>
               </div>
-              <form className="sx-card-body d-flex flex-column gap-3" onSubmit={handleStartLive}>
-                {createError && (
-                  <div className="alert alert-danger py-2 small mb-0">{createError}</div>
-                )}
+              <form className="sx-live-modal-form" onSubmit={handleStartLive}>
+                <div className="sx-live-modal-body d-flex flex-column gap-3">
+                  {createError && (
+                    <div className="alert alert-danger py-2 small mb-0">{createError}</div>
+                  )}
 
-                <div>
-                  <label htmlFor="live-title" className="form-label small fw-semibold mb-1">
-                    Título da live
-                  </label>
-                  <input
-                    id="live-title"
-                    type="text"
-                    className="form-control"
-                    maxLength={120}
-                    placeholder="Ex: Pentest Web ao Vivo · SQLi e Bypass"
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    required
-                    autoFocus
-                  />
-                </div>
-
-                <div className="row g-2">
-                  <div className="col-sm-6">
-                    <label htmlFor="live-category" className="form-label small fw-semibold mb-1">
-                      Categoria
+                  <div>
+                    <label htmlFor="live-title" className="form-label small fw-semibold mb-1">
+                      Título da live
                     </label>
-                    <select
-                      id="live-category"
-                      className="form-select"
-                      value={category}
-                      onChange={(e) => setCategory(e.target.value)}
-                    >
-                      {LIVE_CATEGORIES.filter((c) => c !== 'Todas').map((cat) => (
-                        <option key={cat} value={cat}>
-                          {cat}
-                        </option>
-                      ))}
-                    </select>
+                    <input
+                      id="live-title"
+                      type="text"
+                      className="form-control sx-live-input"
+                      maxLength={120}
+                      placeholder="Ex: Pentest Web ao Vivo · SQLi e Bypass"
+                      value={title}
+                      onChange={(e) => setTitle(e.target.value)}
+                      required
+                    />
                   </div>
-                  <div className="col-sm-6">
-                    <label htmlFor="live-source" className="form-label small fw-semibold mb-1">
-                      Origem do vídeo
-                    </label>
-                    <select
-                      id="live-source"
-                      className="form-select"
-                      value={sourceMode}
-                      onChange={(e) => setSourceMode(e.target.value as LiveSourceMode)}
-                    >
-                      <option value="camera">Câmera</option>
-                      <option value="screen">Partilhar Ecrã</option>
-                      <option value="pip">Câmera + Ecrã (PiP)</option>
-                    </select>
-                  </div>
-                </div>
 
-                <div>
-                  <span className="form-label small fw-semibold d-block mb-1">
-                    Qualidade de transmissão
-                  </span>
-                  <div className="sx-live-quality-grid">
-                    {LIVE_QUALITY_LIST.map((preset) => (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        className={`sx-live-quality-option ${
-                          qualityPreset === preset.id ? 'active' : ''
-                        }`}
-                        onClick={() => setQualityPreset(preset.id)}
+                  <div className="sx-live-form-grid">
+                    <div>
+                      <label htmlFor="live-category" className="form-label small fw-semibold mb-1">
+                        Categoria
+                      </label>
+                      <select
+                        id="live-category"
+                        className="form-select sx-live-input"
+                        value={category}
+                        onChange={(e) => setCategory(e.target.value)}
                       >
-                        <strong className="d-block">{preset.shortLabel}</strong>
-                        <span className="small text-secondary">{preset.frameRate} fps</span>
-                      </button>
-                    ))}
+                        {LIVE_CATEGORIES.filter((c) => c !== 'Todas').map((cat) => (
+                          <option key={cat} value={cat}>
+                            {cat}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label htmlFor="live-source" className="form-label small fw-semibold mb-1">
+                        Origem do vídeo
+                      </label>
+                      <select
+                        id="live-source"
+                        className="form-select sx-live-input"
+                        value={sourceMode}
+                        onChange={(e) => setSourceMode(e.target.value as LiveSourceMode)}
+                      >
+                        <option value="camera">Câmera</option>
+                        <option value="screen">Partilhar Ecrã</option>
+                        <option value="pip">Câmera + Ecrã (PiP)</option>
+                      </select>
+                    </div>
                   </div>
-                  <div className="small text-secondary mt-1">
-                    {LIVE_QUALITY_PRESETS[qualityPreset].description}
+
+                  <div>
+                    <span className="form-label small fw-semibold d-block mb-1">
+                      Qualidade de transmissão
+                    </span>
+                    <div className="sx-live-quality-grid">
+                      {LIVE_QUALITY_LIST.map((preset) => (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          className={`sx-live-quality-option ${
+                            qualityPreset === preset.id ? 'active' : ''
+                          }`}
+                          onClick={() => setQualityPreset(preset.id)}
+                        >
+                          <strong className="d-block">{preset.shortLabel}</strong>
+                          <span className="small text-secondary">{preset.frameRate} fps</span>
+                        </button>
+                      ))}
+                    </div>
+                    <div className="small text-secondary mt-1">
+                      {LIVE_QUALITY_PRESETS[qualityPreset].description}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label htmlFor="live-desc" className="form-label small fw-semibold mb-1">
+                      Descrição (opcional)
+                    </label>
+                    <textarea
+                      id="live-desc"
+                      className="form-control sx-live-input"
+                      rows={2}
+                      maxLength={500}
+                      placeholder="O que vais demonstrar nesta transmissão?"
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                    />
                   </div>
                 </div>
 
-                <div>
-                  <label htmlFor="live-desc" className="form-label small fw-semibold mb-1">
-                    Descrição (opcional)
-                  </label>
-                  <textarea
-                    id="live-desc"
-                    className="form-control"
-                    rows={2}
-                    maxLength={500}
-                    placeholder="O que vais demonstrar nesta transmissão?"
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                  />
-                </div>
-
-                <div className="d-flex justify-content-end gap-2 pt-1">
+                <div className="sx-live-modal-footer">
                   <button
                     type="button"
-                    className="btn btn-secondary btn-sm"
+                    className="btn btn-secondary sx-live-modal-btn"
                     disabled={creating}
                     onClick={() => setShowCreate(false)}
                   >
                     Cancelar
                   </button>
-                  <button type="submit" className="btn btn-primary btn-sm px-3" disabled={creating}>
+                  <button
+                    type="submit"
+                    className="btn btn-primary sx-live-modal-btn"
+                    disabled={creating}
+                  >
                     <i className="fa fa-tower-broadcast me-2" />
                     {creating ? 'A abrir estúdio...' : 'Entrar ao Vivo'}
                   </button>
@@ -338,28 +344,23 @@ export const LivesHubPage: React.FC = () => {
       : null;
 
   return (
-    <div className="container-xl py-3 py-md-4">
+    <div className="container-xl px-2 px-sm-3 py-2 py-md-4 sx-live-hub-wrap">
       <div className="sx-live-hub-header mb-3">
-        <div className="d-flex flex-wrap align-items-center justify-content-between gap-3">
-          <div>
-            <h1 className="h4 fw-bold text-light mb-1 d-flex align-items-center gap-2">
-              <span className="sx-live-dot" aria-hidden="true" />
-              Solvex Lives
-            </h1>
-            <p className="small text-secondary mb-0">
-              Transmissões em alta qualidade (até 1080p60) com partilha de ecrã, chat e reações ao vivo.
-            </p>
-          </div>
-          <div className="d-flex align-items-center gap-2">
+        <div className="sx-live-hub-top">
+          <h1 className="h4 fw-bold text-light mb-0 d-flex align-items-center gap-2 min-w-0">
+            <span className="sx-live-dot" aria-hidden="true" />
+            <span className="text-truncate">Solvex Lives</span>
+          </h1>
+          <div className="d-flex align-items-center gap-2 flex-shrink-0">
             {mergedLives.length > 0 && (
-              <span className="sx-live-stat-pill">
+              <span className="sx-live-stat-pill d-none d-md-inline-flex">
                 <i className="fa fa-eye text-danger" />
                 <span className="tabular-nums">{totalViewers}</span> a assistir
               </span>
             )}
             <button
               type="button"
-              className="btn btn-primary btn-sm px-3 d-inline-flex align-items-center gap-2"
+              className="btn btn-primary btn-sm px-3 d-inline-flex align-items-center gap-2 sx-live-create-btn"
               onClick={() => {
                 setCreateError(null);
                 setShowCreate(true);
@@ -371,11 +372,26 @@ export const LivesHubPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="sx-hscroll mt-3 pb-1">
+        <p className="small text-secondary mb-0 mt-2 sx-live-hub-desc">
+          Transmissões em alta qualidade (até 1080p60) com partilha de ecrã, chat e reações ao vivo.
+        </p>
+
+        {mergedLives.length > 0 && (
+          <div className="d-md-none mt-2">
+            <span className="sx-live-stat-pill">
+              <i className="fa fa-eye text-danger" />
+              <span className="tabular-nums">{totalViewers}</span> a assistir agora
+            </span>
+          </div>
+        )}
+
+        <div className="sx-live-cats-scroll mt-3" role="tablist" aria-label="Categorias de lives">
           {LIVE_CATEGORIES.map((cat) => (
             <button
               key={cat}
               type="button"
+              role="tab"
+              aria-selected={activeCategory === cat}
               className={`sx-pill-filter ${activeCategory === cat ? 'active' : ''}`}
               onClick={() => setActiveCategory(cat)}
             >
@@ -386,7 +402,7 @@ export const LivesHubPage: React.FC = () => {
       </div>
 
       {loading && mergedLives.length === 0 ? (
-        <div className="sx-card p-5 text-center text-secondary">
+        <div className="sx-card p-4 p-md-5 text-center text-secondary">
           <div className="spinner-border spinner-border-sm text-danger me-2" role="status" />
           A verificar transmissões ativas...
         </div>
@@ -402,7 +418,7 @@ export const LivesHubPage: React.FC = () => {
           </p>
           <button
             type="button"
-            className="btn btn-primary px-4 d-inline-flex align-items-center gap-2"
+            className="btn btn-primary px-4 d-inline-flex align-items-center justify-content-center gap-2 sx-live-empty-cta"
             onClick={() => {
               setCreateError(null);
               setShowCreate(true);
@@ -413,7 +429,7 @@ export const LivesHubPage: React.FC = () => {
           </button>
         </div>
       ) : (
-        <div className="row g-3">
+        <div className="row g-2 g-sm-3">
           {mergedLives.map((live) => {
             const preset = LIVE_QUALITY_PRESETS[live.qualityPreset];
             return (
@@ -446,7 +462,7 @@ export const LivesHubPage: React.FC = () => {
                       </span>
                     </div>
                   </div>
-                  <div className="p-3 d-flex gap-2 align-items-start">
+                  <div className="p-2 p-sm-3 d-flex gap-2 align-items-start">
                     <UserAvatar
                       user={{
                         fullname: live.hostName,
@@ -456,11 +472,11 @@ export const LivesHubPage: React.FC = () => {
                       size={38}
                     />
                     <div className="min-w-0 flex-grow-1">
-                      <div className="fw-semibold text-light text-truncate">{live.title}</div>
+                      <div className="fw-semibold text-light sx-live-card-title">{live.title}</div>
                       <div className="small text-secondary text-truncate">{live.hostName}</div>
-                      <div className="d-flex flex-wrap gap-2 mt-1 small text-secondary">
+                      <div className="d-flex flex-wrap align-items-center gap-1 gap-sm-2 mt-1 small text-secondary sx-live-card-meta">
                         <span>{live.category}</span>
-                        <span>·</span>
+                        <span aria-hidden="true">·</span>
                         <span>
                           {live.sourceMode === 'screen'
                             ? 'Ecrã'

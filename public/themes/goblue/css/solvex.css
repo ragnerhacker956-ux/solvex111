@@ -6856,6 +6856,24 @@ body {
   }
 }
 
+@keyframes sxLiveFloatUpMobile {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 10px) scale(0.58);
+  }
+  15% {
+    opacity: 1;
+    transform: translate(-50%, -14px) scale(0.92);
+  }
+  78% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -145px) scale(0.76);
+  }
+}
+
 .sx-live-dot {
   display: inline-block;
   width: 8px;
@@ -6893,6 +6911,10 @@ body {
   border: 1px solid rgba(239, 68, 68, 0.35);
 }
 
+.sx-live-hub-wrap {
+  overflow-x: clip;
+}
+
 .sx-live-hub-header {
   padding: 16px 18px;
   border-radius: 16px;
@@ -6900,12 +6922,50 @@ body {
   border: 1px solid rgba(226, 232, 240, 0.08);
 }
 
+.sx-live-hub-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: nowrap;
+}
+
+.sx-live-hub-desc {
+  line-height: 1.45;
+  max-width: 680px;
+}
+
+.sx-live-create-btn {
+  white-space: nowrap;
+  min-height: 36px;
+  font-weight: 600;
+}
+
+.sx-live-cats-scroll {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  padding: 2px 2px 4px;
+}
+
+.sx-live-cats-scroll::-webkit-scrollbar {
+  display: none;
+}
+
 .sx-pill-filter {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   white-space: nowrap;
-  padding: 6px 14px;
+  flex-shrink: 0;
+  padding: 7px 14px;
+  min-height: 34px;
   border-radius: 999px;
   border: 1px solid rgba(226, 232, 240, 0.12);
   background-color: rgba(15, 20, 28, 0.9);
@@ -6939,6 +6999,7 @@ body {
   color: #e2e8f0;
   font-size: 12.5px;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .sx-live-empty-icon {
@@ -6954,10 +7015,78 @@ body {
   border: 1px solid rgba(239, 68, 68, 0.35);
 }
 
+.sx-live-empty-cta {
+  min-height: 42px;
+  font-weight: 600;
+}
+
+/* Modals & Mobile Bottom Sheets */
 .sx-live-modal {
   overflow: hidden;
   border: 1px solid rgba(239, 68, 68, 0.28);
   background-color: #0d1118;
+  display: flex;
+  flex-direction: column;
+  max-height: 92dvh;
+}
+
+.sx-live-sheet-handle {
+  width: 40px;
+  height: 4px;
+  border-radius: 999px;
+  background-color: rgba(148, 163, 184, 0.42);
+  margin: 10px auto 2px;
+  flex-shrink: 0;
+}
+
+.sx-live-modal-header {
+  flex-shrink: 0;
+}
+
+.sx-live-modal-form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+.sx-live-modal-body {
+  padding: 16px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.sx-live-viewers-body {
+  max-height: 62dvh;
+}
+
+.sx-live-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid rgba(226, 232, 240, 0.08);
+  background-color: #0b0f16;
+  flex-shrink: 0;
+}
+
+.sx-live-modal-btn {
+  min-height: 40px;
+  font-size: 13.5px;
+  font-weight: 600;
+  padding-left: 16px;
+  padding-right: 16px;
+  white-space: nowrap;
+}
+
+.sx-live-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
 }
 
 .sx-live-quality-grid {
@@ -6976,6 +7105,7 @@ body {
   font-size: 12.5px;
   cursor: pointer;
   transition: all 0.18s ease;
+  min-height: 54px;
 }
 
 .sx-live-quality-option:hover {
@@ -6995,6 +7125,7 @@ body {
   background-color: #0f141e;
   border: 1px solid rgba(226, 232, 240, 0.08);
   transition: transform 0.2s ease, border-color 0.2s ease;
+  height: 100%;
 }
 
 .sx-live-card:hover {
@@ -7061,6 +7192,19 @@ body {
   text-shadow: 0 4px 18px rgba(0, 0, 0, 0.85);
 }
 
+.sx-live-card-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.3;
+  font-size: 14.5px;
+}
+
+.sx-live-card-meta {
+  font-size: 12px;
+}
+
 .sx-live-badge-pulse {
   display: inline-flex;
   align-items: center;
@@ -7073,6 +7217,7 @@ body {
   font-weight: 800;
   letter-spacing: 0.04em;
   box-shadow: 0 0 12px rgba(220, 38, 38, 0.45);
+  white-space: nowrap;
 }
 
 .sx-live-card-chip {
@@ -7088,11 +7233,26 @@ body {
   color: #f8fafc;
   font-size: 11px;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 /* Broadcast Studio / Watch Room */
 .sx-live-room-wrap {
   max-width: 1480px;
+  overflow-x: clip;
+}
+
+.sx-live-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.sx-live-top-btn {
+  white-space: nowrap;
+  min-height: 34px;
 }
 
 .sx-live-layout {
@@ -7100,17 +7260,29 @@ body {
   grid-template-columns: minmax(0, 1fr) 360px;
   gap: 14px;
   align-items: start;
+  max-width: 100%;
+}
+
+.sx-live-main {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.sx-live-stage-shell {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  background-color: #05070b;
+  border: 1px solid rgba(226, 232, 240, 0.1);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.48);
 }
 
 .sx-live-stage {
   position: relative;
   aspect-ratio: 16 / 9;
   width: 100%;
-  border-radius: 16px;
   overflow: hidden;
   background-color: #05070b;
-  border: 1px solid rgba(226, 232, 240, 0.1);
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.48);
 }
 
 .sx-live-video {
@@ -7130,11 +7302,12 @@ body {
   left: 12px;
   right: 12px;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 6px;
   z-index: 4;
   pointer-events: none;
+  overflow: hidden;
 }
 
 .sx-live-stage-placeholder {
@@ -7146,6 +7319,11 @@ body {
   align-items: center;
   justify-content: center;
   background: radial-gradient(circle, rgba(20, 26, 38, 0.85) 0%, rgba(5, 7, 11, 0.96) 75%);
+}
+
+.sx-live-error-text {
+  max-width: 400px;
+  line-height: 1.4;
 }
 
 .sx-live-stage-controls {
@@ -7160,12 +7338,29 @@ body {
   align-items: center;
 }
 
+.sx-live-ctrl-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.sx-live-ctrl-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
 .sx-live-ctrl-btn {
   width: 38px;
   height: 38px;
+  flex-shrink: 0;
   border-radius: 50%;
   border: 1px solid rgba(255, 255, 255, 0.18);
-  background-color: rgba(15, 20, 29, 0.8);
+  background-color: rgba(15, 20, 29, 0.84);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   color: #f8fafc;
@@ -7194,15 +7389,17 @@ body {
 
 .sx-live-quality-select {
   width: auto;
-  min-width: 108px;
-  background-color: rgba(12, 16, 24, 0.88);
+  min-width: 92px;
+  max-width: 120px;
+  background-color: rgba(12, 16, 24, 0.92);
   border-color: rgba(255, 255, 255, 0.18);
   color: #f8fafc;
   font-size: 12px;
   font-weight: 600;
   border-radius: 999px;
-  padding-left: 12px;
-  padding-right: 26px;
+  padding-left: 10px;
+  padding-right: 24px;
+  min-height: 36px;
 }
 
 .sx-live-volume {
@@ -7226,17 +7423,18 @@ body {
   font-size: 13.5px;
   box-shadow: 0 8px 26px rgba(0, 0, 0, 0.65);
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .sx-live-reactions-layer {
   position: absolute;
   right: 12px;
   bottom: 58px;
-  width: 140px;
-  height: 240px;
+  width: 132px;
+  height: 220px;
   pointer-events: none;
   z-index: 4;
-  overflow: visible;
+  overflow: hidden;
 }
 
 .sx-live-float-rx {
@@ -7246,12 +7444,24 @@ body {
   filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.6));
 }
 
+.sx-live-room-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.3;
+}
+
 .sx-live-rx-bar {
   display: flex;
   flex-wrap: nowrap;
   gap: 6px;
   overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
   scrollbar-width: none;
+  padding-bottom: 2px;
 }
 
 .sx-live-rx-bar::-webkit-scrollbar {
@@ -7261,8 +7471,10 @@ body {
 .sx-live-rx-btn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 5px 10px;
+  gap: 6px;
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 5px 11px;
   border-radius: 999px;
   border: 1px solid rgba(226, 232, 240, 0.1);
   background-color: #111622;
@@ -7279,6 +7491,10 @@ body {
   border-color: rgba(239, 68, 68, 0.45);
 }
 
+.sx-live-rx-btn:active {
+  transform: scale(0.95);
+}
+
 .sx-live-chat {
   display: flex;
   flex-direction: column;
@@ -7288,15 +7504,20 @@ body {
   position: sticky;
   top: 72px;
   overflow: hidden;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .sx-live-chat-messages {
-  flex: 1;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   padding: 10px 12px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .sx-live-chat-row {
@@ -7318,9 +7539,15 @@ body {
   border: none;
   background: transparent;
   color: #64748b;
-  font-size: 11px;
-  padding: 2px 4px;
+  font-size: 12px;
+  padding: 4px 6px;
+  min-width: 28px;
+  min-height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 .sx-live-chat-del:hover {
@@ -7329,10 +7556,26 @@ body {
 
 .sx-live-chat-form {
   display: flex;
+  align-items: center;
   gap: 8px;
   padding: 10px 12px;
   border-top: 1px solid rgba(226, 232, 240, 0.08);
   background-color: #0b0f16;
+  flex-shrink: 0;
+}
+
+.sx-live-chat-input {
+  min-width: 0;
+  font-size: 14px;
+  min-height: 38px;
+}
+
+.sx-live-chat-send {
+  min-width: 42px;
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .sx-live-host-tag {
@@ -7354,6 +7597,7 @@ body {
   background-color: rgba(30, 41, 59, 0.9);
   border: 1px solid rgba(148, 163, 184, 0.22);
   color: #cbd5e1;
+  white-space: nowrap;
 }
 
 .sx-live-viewer-row:hover {
@@ -7365,7 +7609,9 @@ body {
   top: 72px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 1080;
+  z-index: 1200;
+  max-width: calc(100vw - 24px);
+  text-align: center;
   padding: 8px 16px;
   border-radius: 999px;
   background-color: #0f172a;
@@ -7376,22 +7622,215 @@ body {
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
 }
 
+/* Tablet & Mobile Layout */
 @media (max-width: 991.98px) {
   .sx-live-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .sx-live-room-wrap {
+    padding-bottom: 14px;
   }
 
   .sx-live-chat {
     position: static;
-    height: 360px;
-    min-height: 320px;
+    height: clamp(320px, 52dvh, 460px);
+    min-height: 300px;
     max-height: none;
   }
 }
 
+/* Mobile Control Dock — keeps video 100% unobstructed below 768px */
+@media (max-width: 767.98px) {
+  .sx-live-stage-shell {
+    border-radius: 14px;
+  }
+
+  .sx-live-stage-controls {
+    position: static;
+    padding: 8px 10px;
+    background: #0a0e16;
+    border-top: 1px solid rgba(226, 232, 240, 0.08);
+  }
+
+  .sx-live-ctrl-row {
+    gap: 6px;
+  }
+
+  .sx-live-ctrl-group {
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .sx-live-ctrl-group::-webkit-scrollbar {
+    display: none;
+  }
+
+  .sx-live-reactions-layer {
+    right: 8px;
+    bottom: 8px;
+    width: 88px;
+    height: calc(100% - 16px);
+    max-height: 190px;
+  }
+
+  .sx-live-float-rx {
+    transform-origin: center bottom;
+  }
+
+  .sx-live-stage-top {
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    gap: 5px;
+  }
+
+  .sx-live-badge-pulse {
+    padding: 3px 8px;
+    font-size: 10px;
+    gap: 4px;
+  }
+
+  .sx-live-card-chip {
+    padding: 2px 7px;
+    font-size: 10px;
+  }
+
+  .sx-live-audio-avatar {
+    transform: scale(0.76);
+    margin: -8px 0 -4px;
+  }
+}
+
+/* Phone Ergonomics */
 @media (max-width: 575.98px) {
-  .sx-live-stage {
-    border-radius: 12px;
+  .sx-live-hub-header {
+    padding: 12px 12px 10px;
+    border-radius: 14px;
+  }
+
+  .sx-live-cats-scroll {
+    margin-left: -2px;
+    margin-right: -2px;
+    padding-right: 18px;
+    -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 90%, transparent 100%);
+    mask-image: linear-gradient(90deg, #000 0%, #000 90%, transparent 100%);
+  }
+
+  .sx-live-rx-bar {
+    padding-right: 18px;
+    -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 90%, transparent 100%);
+    mask-image: linear-gradient(90deg, #000 0%, #000 90%, transparent 100%);
+  }
+
+  .sx-live-empty-cta {
+    width: 100%;
+  }
+
+  .sx-live-sheet-modal {
+    border-radius: 20px 20px 0 0;
+    border-bottom: none;
+    border-left: none;
+    border-right: none;
+    max-height: 92dvh;
+  }
+
+  .sx-live-modal-body {
+    padding: 14px;
+  }
+
+  .sx-live-modal-footer {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .sx-live-modal-btn {
+    width: 100%;
+    padding-left: 10px;
+    padding-right: 10px;
+    font-size: 13px;
+  }
+
+  /* Prevent iOS Safari auto-zoom on focused form inputs */
+  .sx-live-input,
+  .sx-live-chat-input {
+    font-size: 16px !important;
+  }
+
+  .sx-live-ctrl-btn {
+    width: 36px;
+    height: 36px;
+    font-size: 13.5px;
+  }
+
+  .sx-live-quality-select {
+    min-width: 82px;
+    padding-left: 8px;
+    padding-right: 22px;
+    font-size: 11.5px;
+    min-height: 34px;
+  }
+
+  .sx-live-quality-grid {
+    gap: 6px;
+  }
+
+  .sx-live-quality-option {
+    padding: 8px 4px;
+    font-size: 11.5px;
+    min-height: 50px;
+  }
+
+  .sx-live-info-card {
+    border-radius: 14px;
+  }
+
+  .sx-live-room-title {
+    font-size: 14.5px;
+  }
+
+  .sx-live-chat {
+    border-radius: 14px;
+    height: clamp(300px, 48dvh, 420px);
+    min-height: 280px;
+  }
+
+  .sx-live-chat-form {
+    padding: 8px 10px;
+  }
+
+  .sx-live-toast {
+    top: 64px;
+    font-size: 12.5px;
+    padding: 7px 14px;
+  }
+
+  .sx-live-float-rx {
+    animation-name: sxLiveFloatUpMobile;
+  }
+}
+
+/* Very Small Phones (<= 400px) */
+@media (max-width: 400px) {
+  .sx-live-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .sx-live-create-btn {
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+    font-size: 12.5px;
+  }
+
+  .sx-live-top-btn {
+    padding-left: 9px;
+    padding-right: 9px;
+    font-size: 12px;
   }
 
   .sx-live-ctrl-btn {
@@ -7400,13 +7839,13 @@ body {
     font-size: 13px;
   }
 
-  .sx-live-quality-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
+  .sx-live-quality-select {
+    min-width: 72px;
+    font-size: 11px;
   }
 
-  .sx-live-quality-option {
-    padding: 8px 4px;
-    font-size: 11.5px;
+  .sx-live-modal-footer {
+    grid-template-columns: 1fr;
   }
 }
+
